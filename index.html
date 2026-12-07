@@ -1,280 +1,305 @@
 
-/*
- * Orriah FX — Cloudflare Worker
- * Deriv OAuth 2.0 backend
- *
- * Required Cloudflare settings:
- *   DERIV_CLIENT_ID  = your Deriv OAuth client ID
- *   SESSIONS         = KV namespace binding
- *
- * Register this exact redirect URL in your Deriv OAuth app:
- * https://orriah-fx-api.mutuavictoria3533.workers.dev/oauth/callback
- */
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orriah FX — Market analyser</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090e18;color:#f4f7ff;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#111a2a;border-bottom:1px solid #26344b}
+h1{margin:0;color:#fff;font-size:27px}
+h1 span{color:#21d69a}
+header p{margin:6px 0 0;color:#9cabc1}
+main{max-width:850px;margin:auto;padding:18px}
+.card{background:#121d2e;border:1px solid #293950;border-radius:13px;padding:17px;margin-bottom:15px}
+h2{font-size:17px;margin:0 0 14px}
+button,select{padding:13px;border-radius:8px;border:0;font-size:15px}
+button{background:#16bd83;color:#06130f;font-weight:bold;cursor:pointer}
+button.secondary{background:#26364e;color:white}
+button:disabled{opacity:.5}
+select{background:#202e43;color:white;width:100%;margin-bottom:12px}
+.status{color:#a9bad0;font-size:14px;line-height:1.6}
+.price{font-size:32px;font-weight:bold;margin:12px 0}
+.signal{font-size:25px;font-weight:bold;margin:12px 0}
+.green{color:#20d99a}.red{color:#ff6575}.yellow{color:#ffce65}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1}
+.metric{background:#1b2940;padding:12px;border-radius:9px;flex:1;min-width:110px}
+.metric small{color:#9eafc7;display:block;margin-bottom:7px}
+.metric strong{font-size:18px}
+#accountList{overflow-wrap:anywhere;line-height:1.7}
+footer{color:#788ba5;text-align:center;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Orriah <span>FX</span></h1>
+  <p>Market analyser</p>
+</header>
 
-const FRONTEND = "https://orriah-tradind-bot-mutuavictoria3533-2746.vercel.app";
-const CALLBACK = "https://orriah-fx-api.mutuavictoria3533.workers.dev/oauth/callback";
-const API = "https://api.derivws.com";
+<main>
+  <section class="card">
+    <h2>Deriv account</h2>
+    <p id="connection" class="status">Not connected to Deriv.</p>
+    <div class="row">
+      <button id="connectBtn">Connect Deriv</button>
+      <button id="accountBtn" class="secondary">Check account</button>
+    </div>
+    <p id="accountList" class="status"></p>
+  </section>
 
-function cors(origin) {
-  const allowed = origin === FRONTEND ? origin : FRONTEND;
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Access-Control-Allow-Credentials": "true",
-    "Vary": "Origin"
+  <section class="card">
+    <h2>Market scanner</h2>
+    <label for="market" class="status">Select market</label>
+    <select id="market">
+      <option value="frxEURUSD">EUR/USD</option>
+    </select>
+    <div class="row">
+      <div class="metric">
+        <small>Live price</small>
+        <strong id="price">Waiting…</strong>
+      </div>
+      <div class="metric">
+        <small>Market feed</small>
+        <strong id="feed">Offline</strong>
+      </div>
+    </div>
+    <p id="scanStatus" class="status">Connect to the live market feed to begin.</p>
+    <button id="scanBtn" style="width:100%">Start live scan</button>
+  </section>
+
+  <section class="card">
+    <h2>Market analysis</h2>
+    <div id="signal" class="signal yellow">WAIT</div>
+    <div class="row">
+      <div class="metric">
+        <small>EMA 9</small>
+        <strong id="ema9">—</strong>
+      </div>
+      <div class="metric">
+        <small>EMA 21</small>
+        <strong id="ema21">—</strong>
+      </div>
+      <div class="metric">
+        <small>RSI 14</small>
+        <strong id="rsi">—</strong>
+      </div>
+    </div>
+    <p id="reason" class="status">
+      Waiting for enough live prices to calculate indicators.
+    </p>
+    <p class="status">
+      This is a preliminary tick-based analysis, not a confirmed trade
+      recommendation. It does not reproduce Deriv Bot contracts or guarantee
+      profitable signals.
+    </p>
+  </section>
+</main>
+
+<footer>Orriah FX · Live market information · No automatic trades</footer>
+
+<script>
+const WORKER = "https://orriah-fx-api.mutuavictoria3533.workers.dev";
+const WS_URL = "wss://ws.derivws.com/websockets/v3?app_id=1089";
+
+const $ = id => document.getElementById(id);
+let sessionId = sessionStorage.getItem("orriah_session") || "";
+let socket = null;
+let prices = [];
+let scanning = false;
+
+function setConnection(message) {
+  $("connection").textContent = message;
+}
+
+// Receive the session handoff from the Cloudflare callback.
+const params = new URLSearchParams(location.search);
+const incomingSession = params.get("session");
+
+if (incomingSession) {
+  sessionId = incomingSession;
+  sessionStorage.setItem("orriah_session", sessionId);
+  history.replaceState({}, document.title, location.pathname);
+  setConnection("Session received. Checking your Deriv account…");
+  checkAccount();
+}
+
+if (sessionId) {
+  setConnection("Saved session found. Checking Deriv account…");
+}
+
+$("connectBtn").addEventListener("click", () => {
+  location.href = WORKER + "/oauth/start";
+});
+
+$("accountBtn").addEventListener("click", checkAccount);
+
+async function checkAccount() {
+  if (!sessionId) {
+    setConnection("Please connect your Deriv account first.");
+    return;
+  }
+
+  setConnection("Checking your Deriv account…");
+
+  try {
+    const response = await fetch(WORKER + "/api/accounts", {
+      headers: { "Authorization": "Bearer " + sessionId }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Account check failed");
+    }
+
+    setConnection("Deriv account connection verified.");
+    $("accountList").textContent =
+      "Account information received: " + JSON.stringify(data);
+  } catch (error) {
+    setConnection("Account check failed: " + error.message);
+  }
+}
+
+$("scanBtn").addEventListener("click", () => {
+  if (scanning) {
+    stopScan();
+  } else {
+    startScan();
+  }
+});
+
+function startScan() {
+  if (socket) socket.close();
+
+  prices = [];
+  scanning = true;
+  $("scanBtn").textContent = "Stop scan";
+  $("scanStatus").textContent = "Connecting to live EUR/USD prices…";
+  $("feed").textContent = "Connecting";
+
+  socket = new WebSocket(WS_URL);
+
+  socket.onopen = () => {
+    $("feed").textContent = "Connected";
+    $("scanStatus").textContent = "Live EUR/USD price feed connected.";
+    socket.send(JSON.stringify({
+      ticks: $("market").value,
+      subscribe: 1
+    }));
+  };
+
+  socket.onmessage = event => {
+    const data = JSON.parse(event.data);
+
+    if (data.error) {
+      $("scanStatus").textContent = data.error.message;
+      return;
+    }
+
+    if (data.tick && typeof data.tick.quote === "number") {
+      const price = data.tick.quote;
+      prices.push(price);
+
+      if (prices.length > 200) prices.shift();
+
+      $("price").textContent = price.toFixed(5);
+      analyse();
+    }
+  };
+
+  socket.onerror = () => {
+    $("feed").textContent = "Error";
+    $("scanStatus").textContent = "Live feed error. Try again.";
+  };
+
+  socket.onclose = () => {
+    $("feed").textContent = "Offline";
+    if (scanning) {
+      scanning = false;
+      $("scanBtn").textContent = "Start live scan";
+    }
   };
 }
 
-function json(data, status = 200, origin = FRONTEND) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      ...cors(origin),
-      "Content-Type": "application/json",
-      "Cache-Control": "no-store"
-    }
-  });
+function stopScan() {
+  scanning = false;
+  if (socket) socket.close();
+  socket = null;
+  $("scanBtn").textContent = "Start live scan";
+  $("feed").textContent = "Stopped";
+  $("scanStatus").textContent = "Live scan stopped.";
 }
 
-function base64url(bytes) {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function ema(values, period) {
+  if (values.length < period) return null;
+  const multiplier = 2 / (period + 1);
+  let result = values[0];
+
+  for (let i = 1; i < values.length; i++) {
+    result = values[i] * multiplier + result * (1 - multiplier);
+  }
+  return result;
 }
 
-function randomString(length = 64) {
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
-  return base64url(bytes);
-}
+function calculateRSI(values, period = 14) {
+  if (values.length <= period) return null;
 
-async function challenge(verifier) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(verifier)
-  );
-  return base64url(new Uint8Array(digest));
-}
+  let gains = 0;
+  let losses = 0;
 
-function getSession(request) {
-  const header = request.headers.get("Authorization") || "";
-  return header.startsWith("Bearer ") ? header.slice(7) : "";
-}
-
-async function derivRequest(path, token, method = "GET") {
-  const response = await fetch(API + path, {
-    method,
-    headers: {
-      "Authorization": `Bearer ${token}`,
-      "Content-Type": "application/json"
-    }
-  });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    throw new Error(data.message || data.error || `Deriv API error ${response.status}`);
+  for (let i = values.length - period; i < values.length; i++) {
+    const change = values[i] - values[i - 1];
+    if (change > 0) gains += change;
+    else losses -= change;
   }
 
-  return data;
+  if (losses === 0) return 100;
+  const rs = (gains / period) / (losses / period);
+  return 100 - (100 / (1 + rs));
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const origin = request.headers.get("Origin") || FRONTEND;
+function analyse() {
+  const e9 = ema(prices, 9);
+  const e21 = ema(prices, 21);
+  const rsi = calculateRSI(prices, 14);
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { headers: cors(origin) });
-    }
+  if (e9 === null || e21 === null || rsi === null) {
+    $("reason").textContent =
+      "Collecting live prices. More data is needed before analysis.";
+    return;
+  }
 
-    if (url.pathname === "/health") {
-      return json({
-        status: "online",
-        application: "Orriah FX",
-        service: "Deriv connection backend"
-      }, 200, origin);
-    }
+  $("ema9").textContent = e9.toFixed(5);
+  $("ema21").textContent = e21.toFixed(5);
+  $("rsi").textContent = rsi.toFixed(1);
 
-    if (!env.DERIV_CLIENT_ID || !env.SESSIONS) {
-      return json({
-        error: "Cloudflare setup incomplete. Configure DERIV_CLIENT_ID and SESSIONS."
-      }, 500, origin);
-    }
+  let signal = "WAIT";
+  let reason = "Indicators do not yet agree.";
 
-    // Begin secure Deriv OAuth login.
-    if (url.pathname === "/oauth/start") {
-      const state = randomString(32);
-      const verifier = randomString(64);
-      const codeChallenge = await challenge(verifier);
+  if (e9 > e21 && rsi > 50 && rsi < 70) {
+    signal = "BUY";
+    reason = "EMA 9 is above EMA 21 and RSI shows upward momentum.";
+  } else if (e9 < e21 && rsi < 50 && rsi > 30) {
+    signal = "SELL";
+    reason = "EMA 9 is below EMA 21 and RSI shows downward momentum.";
+  }
 
-      await env.SESSIONS.put(
-        `oauth:${state}`,
-        JSON.stringify({ verifier }),
-        { expirationTtl: 600 }
-      );
+  $("signal").textContent = signal;
+  $("signal").className =
+    "signal " + (signal === "BUY" ? "green" :
+    signal === "SELL" ? "red" : "yellow");
 
-      const auth = new URL("https://auth.deriv.com/oauth2/auth");
-      auth.searchParams.set("response_type", "code");
-      auth.searchParams.set("client_id", env.DERIV_CLIENT_ID);
-      auth.searchParams.set("redirect_uri", CALLBACK);
-      auth.searchParams.set("scope", "trade");
-      auth.searchParams.set("state", state);
-      auth.searchParams.set("code_challenge", codeChallenge);
-      auth.searchParams.set("code_challenge_method", "S256");
+  $("reason").textContent = reason;
+  $("scanStatus").textContent =
+    "Analysing live ticks · " + prices.length + " prices collected.";
+}
 
-      return Response.redirect(auth.toString(), 302);
-    }
-
-    // Deriv redirects here after the user approves access.
-    if (url.pathname === "/oauth/callback") {
-      const code = url.searchParams.get("code");
-      const state = url.searchParams.get("state");
-      const oauthError = url.searchParams.get("error");
-
-      if (oauthError) {
-        return new Response(
-          `Deriv authorization failed: ${oauthError}. Return to Orriah FX and try again.`,
-          { status: 400 }
-        );
-      }
-
-      if (!code || !state) {
-        return new Response("Missing Deriv authorization code or state.", {
-          status: 400
-        });
-      }
-
-      const saved = await env.SESSIONS.get(`oauth:${state}`);
-      if (!saved) {
-        return new Response("Login expired or state could not be verified. Start again.", {
-          status: 400
-        });
-      }
-
-      await env.SESSIONS.delete(`oauth:${state}`);
-      const { verifier } = JSON.parse(saved);
-
-      const body = new URLSearchParams({
-        grant_type: "authorization_code",
-        client_id: env.DERIV_CLIENT_ID,
-        code,
-        code_verifier: verifier,
-        redirect_uri: CALLBACK
-      });
-
-      const tokenResponse = await fetch("https://auth.deriv.com/oauth2/token", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body
-      });
-
-      const tokenData = await tokenResponse.json().catch(() => ({}));
-
-      if (!tokenResponse.ok || !tokenData.access_token) {
-        return new Response(
-          "Deriv token exchange failed. Check the registered client ID and exact redirect URL.",
-          { status: 400 }
-        );
-      }
-
-      const sessionId = randomString(32);
-
-      await env.SESSIONS.put(
-        `session:${sessionId}`,
-        JSON.stringify({
-          accessToken: tokenData.access_token,
-          expiresAt: Date.now() + (tokenData.expires_in || 2592000) * 1000
-        }),
-        { expirationTtl: tokenData.expires_in || 2592000 }
-      );
-
-      const page = `<!doctype html>
-<html>
-<head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orriah FX connected</title></head>
-<body style="font-family:Arial;text-align:center;padding:40px">
-<h2>Deriv authorization successful</h2>
-<p>Return to Orriah FX to continue.</p>
-<script>
-sessionStorage.setItem("orriah_session", ${JSON.stringify(sessionId)});
-location.replace(${JSON.stringify(FRONTEND)});
+$("market").addEventListener("change", () => {
+  if (scanning) startScan();
+});
 </script>
-</body></html>`;
-
-      return new Response(page, {
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "no-store"
-        }
-      });
-    }
-
-    // Read the saved Deriv session.
-    if (url.pathname === "/api/accounts" && request.method === "GET") {
-      const sessionId = getSession(request);
-      if (!sessionId) return json({ error: "Orriah FX session missing." }, 401, origin);
-
-      const saved = await env.SESSIONS.get(`session:${sessionId}`);
-      if (!saved) return json({ error: "Session expired. Connect Deriv again." }, 401, origin);
-
-      const session = JSON.parse(saved);
-      if (Date.now() >= session.expiresAt) {
-        await env.SESSIONS.delete(`session:${sessionId}`);
-        return json({ error: "Deriv login expired. Connect again." }, 401, origin);
-      }
-
-      try {
-        const accounts = await derivRequest(
-          "/trading/v1/options/accounts",
-          session.accessToken
-        );
-        return json(accounts, 200, origin);
-      } catch (error) {
-        return json({ error: error.message }, 502, origin);
-      }
-    }
-
-    // Request an authenticated WebSocket URL for a selected account.
-    if (url.pathname === "/api/ws-url" && request.method === "POST") {
-      const sessionId = getSession(request);
-      if (!sessionId) return json({ error: "Orriah FX session missing." }, 401, origin);
-
-      const saved = await env.SESSIONS.get(`session:${sessionId}`);
-      if (!saved) return json({ error: "Session expired. Connect Deriv again." }, 401, origin);
-
-      const session = JSON.parse(saved);
-      if (Date.now() >= session.expiresAt) {
-        await env.SESSIONS.delete(`session:${sessionId}`);
-        return json({ error: "Deriv login expired. Connect again." }, 401, origin);
-      }
-
-      let input;
-      try {
-        input = await request.json();
-      } catch {
-        return json({ error: "Send a valid JSON account_id." }, 400, origin);
-      }
-
-      if (!input.account_id) {
-        return json({ error: "account_id is required." }, 400, origin);
-      }
-
-      try {
-        const result = await derivRequest(
-          `/trading/v1/options/accounts/${encodeURIComponent(input.account_id)}/otp`,
-          session.accessToken,
-          "POST"
-        );
-        return json(result, 200, origin);
-      } catch (error) {
-        return json({ error: error.message }, 502, origin);
-      }
-    }
-
-    return json({ error: "Orriah FX endpoint not found." }, 404, origin);
-  }
-};
+</body>
+</html>
