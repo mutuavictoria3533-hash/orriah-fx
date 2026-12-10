@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,6 +5,553 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Orriah FX — Market analyser</title>
 <style>
-:root{
+:root {
   --bg:#eef3f2;--card:#fff;--ink:#10282b;
-  --mute:#587072
+  --mute:#587072;--line:#d3dfdd;--green:#0b7a75;
+  --red:#d33;--purple:#7654b8;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);
+font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1050px;margin:auto}
+h1{margin:0;font-size:26px}
+h2{font-size:18px;margin:0 0 12px}
+p{color:var(--mute);margin:7px 0}
+.card{background:var(--card);border:1px solid var(--line);
+border-radius:14px;padding:16px;margin:14px 0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+label{color:var(--mute);font-size:14px}
+select,input,button{font:inherit;padding:9px;border:1px solid var(--line);
+border-radius:8px;background:white;color:var(--ink);max-width:100%}
+button{background:var(--green);color:white;border:0;font-weight:650;
+cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:var(--purple)}
+.status{font-weight:650;color:var(--green)}
+.error{color:var(--red);font-weight:650}
+.muted{color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.metric{background:#f3f7f6;padding:12px;border-radius:10px}
+.metric small{display:block;color:var(--mute)}
+.metric strong{font-size:20px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px;text-align:right;border-bottom:1px solid var(--line);
+white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+tbody tr:first-child{color:var(--green);font-weight:700}
+.alert{padding:12px;border:2px solid var(--line);border-radius:10px;
+font-weight:700;margin-top:12px}
+.footer{font-size:12px;color:var(--mute)}
+@media(max-width:550px){
+ body{padding:10px}h1{font-size:22px}.card{padding:12px}
+ .row>*{max-width:100%}
+}
+</style>
+</head>
+<body>
+<main>
+
+<header class="card">
+  <h1>Orriah FX</h1>
+  <p>Market analyser</p>
+  <p id="marketStatus" class="status">Connecting to live markets…</p>
+</header>
+
+<section class="card">
+  <h2>Deriv account</h2>
+  <p id="accountStatus" class="muted">Not connected to an account yet.</p>
+  <div class="row">
+    <button id="connectDeriv">Connect Deriv</button>
+    <select id="accountSelect" disabled>
+      <option value="">Connect your account first</option>
+    </select>
+    <button id="selectAccount" disabled class="secondary">Connect account</button>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="metric">
+      <small>Account type</small>
+      <strong id="accountType">—</strong>
+    </div>
+    <div class="metric">
+      <small>Actual account balance</small>
+      <strong id="accountBalance">—</strong>
+    </div>
+    <div class="metric">
+      <small>Currency</small>
+      <strong id="accountCurrency">—</strong>
+    </div>
+  </div>
+  <p class="footer">Your account balance is read from your authenticated Deriv connection. No trades are placed by this version.</p>
+</section>
+
+<section class="card">
+  <h2>Live market scanner</h2>
+  <div class="row">
+    <label>Rank by
+      <select id="rank">
+        <option value="even">Even %</option>
+        <option value="odd">Odd %</option>
+        <option value="over">Over 4 %</option>
+        <option value="under">Under 5 %</option>
+        <option value="top">Most frequent digit %</option>
+      </select>
+    </label>
+    <label>Ticks
+      <select id="size">
+        <option>100</option>
+        <option>500</option>
+        <option selected>1000</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+    <label>Market to watch
+      <select id="watch"></select>
+    </label>
+    <button id="go">Start watching</button>
+  </div>
+
+  <div id="alert" class="alert">Not watching.</div>
+
+  <div class="wrap" style="margin-top:14px">
+    <table>
+      <thead>
+        <tr>
+          <th>Market</th><th>Last digit</th><th>Even</th>
+          <th>Odd</th><th>Over 4</th><th>Under 5</th>
+          <th>Top digit</th><th>Recent lean</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="footer">
+    These figures describe past ticks only. A historical digit frequency
+    does not predict the next result or guarantee a winning trade.
+  </p>
+</section>
+
+</main>
+
+<script>
+"use strict";
+
+const WORKER = "https://orriah-fx-api.mutuavictoria3533.workers.dev";
+const MARKET_WS = "wss://api.derivws.com/trading/v1/options/ws/public";
+
+const $ = id => document.getElementById(id);
+const markets = {};
+
+let marketSocket = null;
+let accountSocket = null;
+let sessionId = "";
+let accounts = [];
+let watched = null;
+let accountReconnect = false;
+
+function setAccountStatus(message, error=false) {
+  $("accountStatus").textContent = message;
+  $("accountStatus").className = error ? "error" : "status";
+}
+
+function getSessionFromAddress() {
+  const hash = window.location.hash;
+  const match = hash.match(/(?:^#|&)session=([^&]+)/);
+  if (!match) return "";
+
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return "";
+  }
+}
+
+function saveSessionFromRedirect() {
+  const received = getSessionFromAddress();
+
+  if (received) {
+    sessionId = received;
+    sessionStorage.setItem("orriah_session", received);
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  } else {
+    sessionId = sessionStorage.getItem("orriah_session") || "";
+  }
+}
+
+async function api(path, options={}) {
+  if (!sessionId) throw new Error("Connect Deriv first.");
+
+  const response = await fetch(WORKER + path, {
+    ...options,
+    headers: {
+      "Content-Type":"application/json",
+      "Authorization":"Bearer " + sessionId,
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || data.message || "Cloudflare request failed (" + response.status + ").");
+  }
+
+  if (data.error) throw new Error(data.error);
+  return data;
+}
+
+function normaliseAccounts(response) {
+  let list = response.data ?? response.accounts ?? response;
+
+  if (!Array.isArray(list)) {
+    if (Array.isArray(list.accounts)) list = list.accounts;
+    else if (list.account_id) list = [list];
+    else return [];
+  }
+
+  return list.filter(a => a && (a.account_id || a.id));
+}
+
+async function loadAccounts() {
+  setAccountStatus("Checking your Deriv authorisation…");
+
+  const response = await api("/api/accounts");
+  accounts = normaliseAccounts(response);
+
+  if (!accounts.length) {
+    throw new Error("No Deriv accounts were returned. Check your Deriv authorisation and account permissions.");
+  }
+
+  $("accountSelect").innerHTML = accounts.map((a, i) => {
+    const id = a.account_id || a.id;
+    const type = a.account_type || a.type || "Deriv account";
+    const currency = a.currency || "";
+    return `<option value="${i}">${type} — ${id} ${currency}</option>`;
+  }).join("");
+
+  $("accountSelect").disabled = false;
+  $("selectAccount").disabled = false;
+
+  setAccountStatus("Deriv authorised. Select an account to load its live balance.");
+}
+
+async function connectSelectedAccount() {
+  const index = Number($("accountSelect").value);
+  const account = accounts[index];
+
+  if (!account) throw new Error("Select a valid account.");
+
+  if (accountSocket) {
+    accountSocket.close();
+    accountSocket = null;
+  }
+
+  $("accountBalance").textContent = "Connecting…";
+  $("accountType").textContent = account.account_type || account.type || "—";
+  $("accountCurrency").textContent = account.currency || "—";
+  setAccountStatus("Requesting secure account connection…");
+
+  const response = await api("/api/ws-url", {
+    method:"POST",
+    body:JSON.stringify({
+      account_id: account.account_id || account.id
+    })
+  });
+
+  const wsUrl = response?.data?.url || response?.url;
+
+  if (!wsUrl || !wsUrl.startsWith("wss://")) {
+    throw new Error("Deriv did not return a valid authenticated WebSocket URL.");
+  }
+
+  accountReconnect = true;
+  accountSocket = new WebSocket(wsUrl);
+
+  accountSocket.onopen = () => {
+    setAccountStatus("Authenticated account connection established. Loading balance…");
+    accountSocket.send(JSON.stringify({balance:1, subscribe:1}));
+  };
+
+  accountSocket.onmessage = event => {
+    let message;
+    try {
+      message = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+
+    if (message.error) {
+      setAccountStatus("Deriv account error: " + message.error.message, true);
+      return;
+    }
+
+    if (message.msg_type === "balance" && message.balance) {
+      const b = message.balance;
+      const amount = Number(b.balance);
+
+      $("accountBalance").textContent =
+        Number.isFinite(amount) ? amount.toLocaleString(undefined, {
+          minimumFractionDigits:2,
+          maximumFractionDigits:2
+        }) : "Unavailable";
+
+      $("accountCurrency").textContent = b.currency || account.currency || "—";
+      $("accountType").textContent = account.account_type || account.type || "—";
+      setAccountStatus("Your Deriv account is connected. Balance updates are live.");
+    }
+  };
+
+  accountSocket.onerror = () => {
+    setAccountStatus("Authenticated WebSocket connection error. Please reconnect.", true);
+  };
+
+  accountSocket.onclose = () => {
+    if (accountReconnect) {
+      setAccountStatus("Account connection closed. Reconnect to refresh your secure connection.", true);
+    }
+  };
+}
+
+$("connectDeriv").onclick = () => {
+  window.location.href = WORKER + "/oauth/start";
+};
+
+$("selectAccount").onclick = async () => {
+  $("selectAccount").disabled = true;
+  try {
+    await connectSelectedAccount();
+  } catch (error) {
+    setAccountStatus(error.message, true);
+    $("accountBalance").textContent = "—";
+  } finally {
+    $("selectAccount").disabled = false;
+  }
+};
+
+async function initialiseAccount() {
+  saveSessionFromRedirect();
+
+  if (!sessionId) return;
+
+  try {
+    await loadAccounts();
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+}
+
+// PUBLIC MARKET SCANNER
+
+function lastDigit(price, pip) {
+  const decimals = Number.isInteger(Number(pip)) ? Number(pip) : 2;
+  const fixed = Number(price).toFixed(decimals);
+  return Number(fixed.slice(-1));
+}
+
+function connectMarkets() {
+  marketSocket = new WebSocket(MARKET_WS);
+
+  marketSocket.onopen = () => {
+    $("marketStatus").textContent = "Connected. Loading live markets…";
+    marketSocket.send(JSON.stringify({active_symbols:"brief"}));
+  };
+
+  marketSocket.onmessage = event => {
+    let message;
+
+    try {
+      message = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+
+    if (message.error) {
+      $("marketStatus").textContent = "Market error: " + message.error.message;
+      return;
+    }
+
+    if (message.msg_type === "active_symbols") {
+      const symbols = message.active_symbols || [];
+
+      symbols.forEach(symbol => {
+        const id = symbol.underlying_symbol || symbol.symbol;
+
+        if (!/^(R_\d+|1HZ\d+V)$/.test(id)) return;
+        if (markets[id]) return;
+
+        markets[id] = {
+          name:symbol.underlying_symbol_name || symbol.display_name || id,
+          digits:[],
+          pip:2
+        };
+
+        marketSocket.send(JSON.stringify({
+          ticks_history:id,
+          end:"latest",
+          count:1000,
+          style:"ticks",
+          subscribe:1
+        }));
+      });
+
+      $("marketStatus").textContent = "Live market feed connected.";
+      updateWatchList();
+    }
+
+    if (message.msg_type === "history") {
+      const id = message.echo_req?.ticks_history;
+      const market = markets[id];
+
+      if (!market || !message.history) return;
+
+      market.pip = Number(message.pip_size ?? market.pip);
+      market.digits = (message.history.prices || [])
+        .map(price => lastDigit(price, market.pip));
+      draw();
+    }
+
+    if (message.msg_type === "tick") {
+      const market = markets[message.tick.symbol];
+      if (!market) return;
+
+      market.pip = Number(message.tick.pip_size ?? market.pip);
+      market.digits.push(lastDigit(message.tick.quote, market.pip));
+
+      if (market.digits.length > 1000) market.digits.shift();
+      draw();
+    }
+  };
+
+  marketSocket.onclose = () => {
+    $("marketStatus").textContent = "Market feed disconnected. Reconnecting…";
+    setTimeout(connectMarkets, 3000);
+  };
+
+  marketSocket.onerror = () => {
+    $("marketStatus").textContent = "Market feed connection error.";
+  };
+}
+
+function stats(market) {
+  const digits = market.digits.slice(-Number($("size").value));
+  if (!digits.length) return null;
+
+  const counts = Array(10).fill(0);
+  digits.forEach(n => counts[n]++);
+
+  const pct = test =>
+    100 * counts.reduce((sum, count, n) =>
+      sum + (test(n) ? count : 0), 0) / digits.length;
+
+  const digit = counts.indexOf(Math.max(...counts));
+
+  return {
+    name:market.name,
+    last:digits[digits.length-1],
+    even:pct(n => n%2===0),
+    odd:pct(n => n%2===1),
+    over:pct(n => n>4),
+    under:pct(n => n<5),
+    digit,
+    top:100*counts[digit]/digits.length
+  };
+}
+
+function lean(s) {
+  if (!s) return "Insufficient data";
+  if (s.even >= 53) return "Even";
+  if (s.odd >= 53) return "Odd";
+  return "None";
+}
+
+function updateWatchList() {
+  const selected = $("watch").value;
+  const ids = Object.keys(markets);
+
+  $("watch").innerHTML = ids.map(id =>
+    `<option value="${id}">${markets[id].name}</option>`
+  ).join("");
+
+  if (ids.includes(selected)) $("watch").value = selected;
+}
+
+function draw() {
+  const key = $("rank").value;
+  const fmt = value => value.toFixed(1) + "%";
+
+  const rows = Object.values(markets)
+    .map(stats)
+    .filter(Boolean)
+    .sort((a,b) => b[key]-a[key]);
+
+  $("rows").innerHTML = rows.map(s => `
+    <tr>
+      <td>${s.name}</td>
+      <td>${s.last}</td>
+      <td>${fmt(s.even)}</td>
+      <td>${fmt(s.odd)}</td>
+      <td>${fmt(s.over)}</td>
+      <td>${fmt(s.under)}</td>
+      <td>${s.digit} (${fmt(s.top)})</td>
+      <td>${lean(s)}</td>
+    </tr>
+  `).join("");
+
+  updateWatchList();
+  checkWatchedMarket();
+}
+
+function say(message, error=false) {
+  $("alert").textContent = message;
+  $("alert").style.borderColor = error ? "#d33" : "var(--line)";
+  $("alert").style.color = error ? "#d33" : "var(--ink)";
+}
+
+function checkWatchedMarket() {
+  if (!watched) return;
+
+  const market = markets[watched.id];
+  if (!market) return;
+
+  const current = lean(stats(market));
+
+  if (current !== watched.side) {
+    say("STOP WARNING: The " + watched.side +
+      " lean on " + market.name + " has changed. Check your bot manually.", true);
+    watched = null;
+  }
+}
+
+$("go").onclick = () => {
+  const id = $("watch").value;
+  const market = markets[id];
+
+  if (!market || !market.digits.length) {
+    say("Wait for live market data to load.", true);
+    return;
+  }
+
+  const side = lean(stats(market));
+
+  if (side === "None" || side === "Insufficient data") {
+    watched = null;
+    say("No clear Even/Odd lean. Do not start based on this reading.");
+    return;
+  }
+
+  watched = {id, side};
+  say("Watching " + market.name + ": " + side +
+    ". This is a historical digit lean, not a guaranteed trade signal.");
+};
+
+$("rank").onchange = draw;
+$("size").onchange = draw;
+
+connectMarkets();
+initialiseAccount();
+</script>
+</body>
+</html>
