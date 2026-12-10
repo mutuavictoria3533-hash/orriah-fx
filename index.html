@@ -1,71 +1,154 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f9fc"><title>Orriah FX — Market analyser</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OriFX market scanner</title>
 <style>
-:root{--bg:#f5f7fb;--card:#fff;--ink:#182238;--muted:#758198;--line:#e7ebf2;--green:#159b79;--green2:#e8f7f2;--purple:#7655c9;--purple2:#f0ebff;--red:#d94d61;--red2:#fff0f2;--amber:#d99a24;--shadow:0 8px 28px rgba(31,47,78,.07)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0}.app{max-width:1200px;margin:auto;padding:0 18px 92px}.top{height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:19px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#159b79,#7655c9);display:grid;place-items:center;color:white;font-weight:900}.sub{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.7px}.account{display:flex;align-items:center;gap:10px;background:white;border:1px solid var(--line);border-radius:14px;padding:8px 12px;box-shadow:var(--shadow)}.account .flag{font-size:18px}.balance{font-weight:800;color:var(--green)}.account small{display:block;color:var(--muted);font-size:10px}.nav{display:flex;gap:7px;overflow:auto;padding:8px 0 14px;border-bottom:1px solid var(--line);scrollbar-width:none}.nav button{white-space:nowrap;padding:10px 14px;border-radius:11px;background:transparent;color:#68758c;font-weight:700}.nav button.active{background:var(--green2);color:var(--green)}.page{display:none;padding-top:22px}.page.active{display:block}.welcome{background:linear-gradient(115deg,#eef8f5,#f4f0ff);border:1px solid #e7eaf4;border-radius:20px;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:18px}.welcome h1{font-size:25px;margin:0 0 5px}.welcome p{margin:0;color:var(--muted)}.pill{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:99px;background:#fff;color:var(--muted);font-size:12px;font-weight:700}.dot{width:8px;height:8px;border-radius:50%;background:#a8b1c2}.dot.on{background:var(--green);box-shadow:0 0 0 4px #159b791c}.dot.off{background:var(--red)}.section-head{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px}.section-head h2{font-size:16px;margin:0}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:17px;box-shadow:var(--shadow);min-width:0}.metric{display:flex;justify-content:space-between;align-items:center}.metric .value{font-size:22px;font-weight:850;margin-top:9px;letter-spacing:-.5px}.metric small,.card small{color:var(--muted)}.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:var(--green2)}.ico.p{background:var(--purple2)}.ico.r{background:var(--red2)}.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}.quick .card{cursor:pointer;transition:.15s}.quick .card:hover{transform:translateY(-2px)}.quick h3{font-size:14px;margin:12px 0 4px}.quick p{font-size:12px;color:var(--muted);margin:0 0 12px}.open{color:var(--green);font-weight:800;font-size:12px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}.btn{padding:11px 15px;border-radius:11px;font-weight:800;background:var(--green);color:white}.btn.secondary{background:#edf1f7;color:#526078}.btn.purple{background:var(--purple)}.btn.danger{background:var(--red)}.btn:disabled{opacity:.45;cursor:not-allowed}.panel-title{font-weight:850;font-size:17px;margin:0 0 5px}.chartbox{height:240px;position:relative;margin-top:14px}.chartbox canvas{width:100%;height:100%}.signal{font-size:23px;font-weight:900}.signal.buy{color:var(--green)}.signal.sell{color:var(--red)}.signal.wait{color:var(--amber)}.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f8f9fc;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{display:block;font-size:17px;margin-top:4px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted);font-weight:700}.field{display:flex;flex-direction:column;gap:6px;min-width:140px;flex:1}.field label{font-size:11px;color:var(--muted);font-weight:700}.field input,.field select{border:1px solid var(--line);border-radius:10px;padding:11px;background:#fff;color:var(--ink)}.notice{padding:12px 14px;background:#fff8e8;border:1px solid #f4e3b8;color:#87631c;border-radius:12px;font-size:12px}.ai{position:fixed;right:20px;bottom:20px;width:54px;height:54px;border-radius:50%;background:linear-gradient(145deg,#7655c9,#4c35a2);color:white;font-weight:900;font-size:17px;box-shadow:0 8px 24px #7655c955;z-index:10}.bottomrun{display:none}.hide{display:none!important}.tag{font-size:11px;padding:4px 8px;border-radius:99px;background:#f1f3f8;color:#6b768a}.good{color:var(--green)}.bad{color:var(--red)}
-@media(max-width:760px){.app{padding:0 13px 100px}.top{height:62px}.brand{font-size:16px}.account{padding:7px 9px}.account .flag{display:none}.account small{font-size:9px}.nav{margin:0 -13px;padding:8px 13px 12px}.nav button{padding:9px 11px;font-size:12px}.welcome{padding:19px;align-items:flex-start}.welcome h1{font-size:21px}.welcome .pill{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:14px}.metric .value{font-size:19px}.statgrid{grid-template-columns:repeat(2,1fr)}.chartbox{height:210px}.bottomrun{display:flex;position:fixed;bottom:0;left:0;right:0;padding:10px 13px calc(10px + env(safe-area-inset-bottom));background:#ffffffed;backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:8;gap:9px}.bottomrun .btn{flex:1}.ai{bottom:83px;right:15px;width:48px;height:48px}.section-head{margin-top:20px}}
-@media(max-width:380px){.brand .sub{display:none}.welcome h1{font-size:19px}.card{padding:12px}.quick h3{font-size:13px}}
-</style></head>
-<body><div class="app">
-<header class="top"><div class="brand"><div class="logo">O</div><div>Orriah FX<div class="sub">MARKET ANALYSER</div></div></div><div class="account"><span class="flag">🇺🇸</span><div><small id="accountType">DEMO ACCOUNT</small><span class="balance" id="topBalance">— USD</span></div><span>⌄</span></div></header>
-<nav class="nav" id="nav"><button class="active" data-page="dashboard">◉ Dashboard</button><button data-page="bulk">▥ Bulk Trader</button><button data-page="builder">✣ Bot Builder</button><button data-page="free">▣ Free Bots</button><button data-page="manual">✎ Manual Trader</button></nav>
+:root{--bg:#eef3f2;--card:#fff;--ink:#10282b;--mute:#587072;--line:#d3dfdd;--hi:#0b7a75;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1b1e;--card:#14272b;--ink:#e6f1ef;--mute:#93abab;--line:#264046;--hi:#46c9bd}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:820px;margin:auto}
+h1{margin:0;font-size:24px}
+p{color:var(--mute);margin:6px 0 14px}
+label{margin-right:14px}
+select{font:inherit;padding:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.wrap{overflow-x:auto;margin-top:14px;background:var(--card);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+tbody tr:first-child{color:var(--hi);font-weight:700}
+</style>
+</head>
+<body>
 <main>
-<section class="page active" id="dashboard"><div class="welcome"><div><h1>Welcome to Orriah FX 👋</h1><p>Plan the trade. Let the price come to you.</p></div><div class="pill"><span class="dot" id="connDot"></span><span id="connLabel">Deriv not connected</span></div></div>
-<div class="section-head"><h2>Account overview</h2><button class="btn secondary" id="refreshAccounts">↻ Refresh</button></div><div class="grid">
-<div class="card metric"><div><small>Demo balance</small><div class="value" id="demoBalance">—</div><small id="demoCurrency">Connect Deriv account</small></div><div class="ico">▤</div></div>
-<div class="card metric"><div><small>Real balance</small><div class="value" id="realBalance">—</div><small id="realCurrency">Not loaded</small></div><div class="ico p">◈</div></div>
-<div class="card metric"><div><small>EUR/USD price</small><div class="value" id="dashPrice">—</div><small id="dashFeed">Waiting for live feed</small></div><div class="ico">↗</div></div>
-<div class="card metric"><div><small>Latest analysis</small><div class="value" id="dashSignal">WAIT</div><small id="dashReason">Start a scan to analyse</small></div><div class="ico r">⌁</div></div></div>
-<div class="section-head"><h2>Quick actions</h2><span class="muted">EUR/USD only</span></div><div class="quick">
-<div class="card" data-go="bulk"><div class="ico">📊</div><h3>Market analysis</h3><p>Scan live EUR/USD price action and indicators.</p><span class="open">Open →</span></div>
-<div class="card" data-go="free"><div class="ico p">🤖</div><h3>Free strategies</h3><p>Explore educational strategy templates.</p><span class="open">Open →</span></div>
-<div class="card" data-go="builder"><div class="ico" style="background:#f2edff">🧩</div><h3>Bot Builder</h3><p>Configure a strategy rule set for review.</p><span class="open">Open →</span></div>
-<div class="card" data-go="manual"><div class="ico" style="background:#fff5df">⚡</div><h3>Manual Trader</h3><p>Review the latest market snapshot.</p><span class="open">Open →</span></div></div>
-<div class="section-head"><h2>Connection</h2></div><div class="card"><div class="row between"><div><b id="accountStatus">Deriv account not connected</b><div class="muted" style="font-size:12px;margin-top:4px">Your existing Orriah FX account session is used for balance details.</div></div><button class="btn" id="connectBtn">Connect Deriv</button></div><div class="muted" id="accountMessage" style="font-size:12px;margin-top:10px"></div></div>
-</section>
-<section class="page" id="bulk"><div class="row between"><div><h2 class="panel-title">EUR/USD Market Analysis</h2><div class="muted">Live Deriv market data · No orders are placed</div></div><span class="pill"><span class="dot" id="feedDot"></span><span id="feedLabel">Feed offline</span></span></div>
-<div class="card" style="margin-top:15px"><div class="row between"><div><small>EUR/USD · frxEURUSD</small><div class="value" style="font-size:27px;font-weight:900" id="livePrice">—</div><small id="tickTime">No tick received</small></div><div class="row"><button class="btn" id="scanBtn">▶ Start scan</button><button class="btn secondary" id="stopBtn" disabled>Stop</button></div></div><div class="chartbox"><canvas id="chart"></canvas></div></div>
-<div class="grid" style="margin-top:13px"><div class="card"><small>Current signal</small><div class="signal wait" id="signal">WAIT</div><small id="signalReason">Insufficient live data.</small></div><div class="card"><small>Volatility (ATR 14)</small><div class="value" id="volatility">—</div><small id="volatilityLabel">Waiting for candle history</small></div><div class="card"><small>EMA 9</small><div class="value" id="ema9">—</div><small>Tick-price estimate</small></div><div class="card"><small>EMA 21</small><div class="value" id="ema21">—</div><small>Tick-price estimate</small></div></div>
-<div class="card" style="margin-top:13px"><div class="statgrid"><div class="stat"><small>RSI (14)</small><b id="rsi">—</b></div><div class="stat"><small>Ticks received</small><b id="tickCount">0</b></div><div class="stat"><small>Candle interval</small><b id="candleInfo">1 minute</b></div><div class="stat"><small>Market</small><b>EUR/USD</b></div></div><div class="row" style="margin-top:14px"><div class="field"><label>Candle interval</label><select id="candleInterval"><option value="60">1 minute</option><option value="300">5 minutes</option><option value="900">15 minutes</option></select></div><div class="field"><label>Tick history window</label><select id="tickWindow"><option value="100">100 ticks</option><option value="250" selected>250 ticks</option><option value="500">500 ticks</option></select></div></div><div class="muted" id="scanStatus" style="font-size:12px;margin-top:12px">Press Start scan to connect to the public EUR/USD market feed.</div></div>
-<div class="card" style="margin-top:13px"><div class="row between"><div><h3 style="margin:0">Contract availability & quote check</h3><small>Quotes are informational only; no trade is submitted.</small></div><span class="tag" id="contractsStatus">Not checked</span></div><div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Contract</th><th>Duration</th><th>Stake</th><th>Potential payout</th><th>Potential net</th></tr></thead><tbody id="contractsTable"><tr><td colspan="5" class="muted">Start scan to check whether Deriv offers suitable contracts for this symbol.</td></tr></tbody></table></div><div class="notice" style="margin-top:12px">A quoted payout is not a probability of winning. EUR/USD is a forex market; Deriv may not offer tick-based CALL/PUT contracts for this symbol. Unsupported contracts will be shown as unavailable. This analyser never places orders.</div></div>
-</section>
-<section class="page" id="builder"><h2 class="panel-title">Bot Builder</h2><p class="muted">Create a strategy outline to review. This page does not save or execute a bot.</p><div class="card"><div class="row"><div class="field"><label>Market</label><input value="EUR/USD (frxEURUSD)" disabled></div><div class="field"><label>Risk profile</label><select id="riskProfile"><option>Conservative</option><option selected>Moderate</option><option>Aggressive</option></select></div><div class="field"><label>Signal timeframe</label><select><option>1 minute</option><option>5 minutes</option><option>15 minutes</option></select></div></div><div class="notice" style="margin-top:15px">Strategy rules are a planning template only. Test on a demo account before considering any real-money trading.</div><h3>Strategy preview</h3><p id="builderPreview" class="muted">Wait for EMA 9/21 alignment and RSI confirmation. Avoid entries when the feed is stale or ATR is unusually high.</p></div></section>
-<section class="page" id="free"><h2 class="panel-title">Free Strategy Library</h2><p class="muted">Educational templates for EUR/USD. These are not guaranteed signals or automated bots.</p><div class="quick"><div class="card"><div class="ico">📈</div><h3>EMA crossover</h3><p>Observe EMA 9 crossing EMA 21; confirm with RSI and candle structure.</p><span class="tag">Trend-following</span></div><div class="card"><div class="ico p">〰</div><h3>RSI confirmation</h3><p>Use RSI as supporting context, not as a standalone buy/sell trigger.</p><span class="tag">Momentum</span></div><div class="card"><div class="ico" style="background:#fff5df">🛡</div><h3>ATR risk filter</h3><p>Stand aside when volatility is too high for the planned risk.</p><span class="tag">Risk filter</span></div><div class="card"><div class="ico r">⏸</div><h3>Wait discipline</h3><p>Do not enter when indicators disagree or data is incomplete.</p><span class="tag">Capital protection</span></div></div></section>
-<section class="page" id="manual"><h2 class="panel-title">Manual Trader</h2><p class="muted">Market snapshot only. You remain responsible for any trade on Deriv.</p><div class="grid"><div class="card"><small>Market</small><div class="value">EUR/USD</div></div><div class="card"><small>Latest price</small><div class="value" id="manualPrice">—</div></div><div class="card"><small>Analysis signal</small><div class="value" id="manualSignal">WAIT</div></div><div class="card"><small>Feed</small><div class="value" id="manualFeed">Offline</div></div></div><div class="notice" style="margin-top:15px">No buy/sell buttons are provided here. The current version analyses data and displays quotes only; it does not execute trades.</div></section>
-</main></div><button class="ai" id="aiButton" title="Analysis assistant">AI</button><div class="bottomrun"><button class="btn" id="mobileScan">▶ Start EUR/USD scan</button><button class="btn secondary" id="mobileStop" disabled>Stop</button></div>
+<h1>OriFX market scanner</h1>
+<p id="status">Connecting to Deriv…</p>
+<label>Rank by
+<select id="rank">
+<option value="even">Even %</option>
+<option value="odd">Odd %</option>
+<option value="over">Over 4 %</option>
+<option value="under">Under 5 %</option>
+<option value="top">Most frequent digit %</option>
+</select></label>
+<label>Ticks
+<select id="size">
+<option>100</option><option>500</option><option selected>1000</option>
+</select></label>
+<p><label>Balance $ <input id="bal" type="number" min="0" value="100" style="width:90px"></label><span id="money"></span></p>
+<p><label>Watch <select id="watch"></select></label><button id="go">Start watching</button></p>
+<div id="alert" role="alert" style="padding:10px;border:2px solid var(--line);border-radius:8px;font-weight:700">Not watching.</div>
+<div class="wrap"><table>
+<thead><tr><th>Market</th><th>Last digit</th><th>Even</th><th>Odd</th><th>Over 4</th><th>Under 5</th><th>Top digit</th><th>Recent lean</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+<p>These figures describe past ticks only. Volatility indices are random, so the top row is not more likely to win your next trade. 50% is the normal level for Even, Odd, Over 4 and Under 5.</p>
+</main>
 <script>
-(()=>{'use strict';
-const WORKER='https://orriah-fx-api.mutuavictoria3533.workers.dev';
-const APP_ID=1089, SYMBOL='frxEURUSD';
-const $=id=>document.getElementById(id);let ws=null,reqId=0,pending=new Map(),running=false,tickSub=false,ohlcSub=false,prices=[],candles=[],ticks=0,lastTickAt=0,latestPrice=null,accountCurrency=null,accounts=[];
-function setPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));window.scrollTo({top:0,behavior:'smooth'});}
-document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>setPage(b.dataset.page)));document.querySelectorAll('[data-go]').forEach(c=>c.addEventListener('click',()=>setPage(c.dataset.go)));
-function money(v,c){if(v===undefined||v===null||!Number.isFinite(Number(v)))return '—';try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'USD',maximumFractionDigits:2}).format(Number(v))}catch{return Number(v).toFixed(2)+' '+(c||'')}}
-function session(){return sessionStorage.getItem('orriah_session')||''}
-function acceptCallback(){const h=new URLSearchParams(location.hash.slice(1));const s=h.get('session');if(s){sessionStorage.setItem('orriah_session',s);history.replaceState(null,'',location.pathname+location.search);}}
-async function loadAccounts(){const token=session();if(!token){$('accountStatus').textContent='Deriv account not connected';$('accountMessage').textContent='Use Connect Deriv to open the existing Orriah FX authorisation flow.';return;}try{const r=await fetch(WORKER+'/api/accounts',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw new Error('Account endpoint returned '+r.status);const j=await r.json();accounts=Array.isArray(j)?j:(j.accounts||j.data?.accounts||j.data||[]);if(!Array.isArray(accounts))accounts=[];const demo=accounts.find(a=>a.is_virtual||a.is_demo||String(a.loginid||'').startsWith('VRT'));const real=accounts.find(a=>!(a.is_virtual||a.is_demo)&&!String(a.loginid||'').startsWith('VRT'));const val=a=>a?.balance??a?.account?.balance;const cur=a=>a?.currency??a?.account?.currency??'USD';$('demoBalance').textContent=demo?money(val(demo),cur(demo)):'—';$('demoCurrency').textContent=demo?'Demo account':'No demo account returned';$('realBalance').textContent=real?money(val(real),cur(real)):'—';$('realCurrency').textContent=real?'Real account':'No real account returned';$('topBalance').textContent=demo?money(val(demo),cur(demo)):'Account loaded';$('accountType').textContent=demo?'DEMO ACCOUNT':'DERIV ACCOUNT';accountCurrency=demo?cur(demo):null;$('accountStatus').textContent='Deriv account session verified';$('accountMessage').textContent=accounts.length+' account(s) returned by Orriah FX.';setConnection(true);}catch(e){$('accountStatus').textContent='Could not load account details';$('accountMessage').textContent=e.message;setConnection(false);}}
-function setConnection(on){$('connDot').className='dot '+(on?'on':'off');$('connLabel').textContent=on?'Account session active':'Deriv account not connected';}
-$('connectBtn').onclick=()=>location.href=WORKER+'/oauth/start';$('refreshAccounts').onclick=loadAccounts;acceptCallback();if(session())loadAccounts();
-function send(obj){if(!ws||ws.readyState!==WebSocket.OPEN)throw Error('Market socket is not connected');const id=++reqId;obj.req_id=id;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(Error('Deriv request timed out'));},12000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify(obj));});}
-function connectSocket(){return new Promise((resolve,reject)=>{if(ws&&ws.readyState===WebSocket.OPEN)return resolve();try{ws=new WebSocket('wss://ws.derivws.com/websockets/v3?app_id='+APP_ID);}catch(e){reject(e);return;}const timer=setTimeout(()=>reject(Error('Connection timed out')),12000);ws.onopen=()=>{clearTimeout(timer);resolve();};ws.onerror=()=>{clearTimeout(timer);reject(Error('WebSocket connection failed'));};ws.onclose=()=>{setFeed(false);for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('Market connection closed'));}pending.clear();if(running){running=false;setButtons(false);$('scanStatus').textContent='Market connection closed. Press Start scan to reconnect.';}};ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch{return;}if(m.req_id&&pending.has(m.req_id)){const p=pending.get(m.req_id);pending.delete(m.req_id);clearTimeout(p.timer);if(m.error)p.reject(Error(m.error.message||'Deriv API error'));else p.resolve(m);return;}if(m.error){$('scanStatus').textContent='Deriv: '+m.error.message;return;}if(m.msg_type==='tick'&&m.tick)onTick(m.tick);if(m.msg_type==='ohlc'&&m.ohlc)onOhlc(m.ohlc);};});}
-function setFeed(on){$('feedDot').className='dot '+(on?'on':'off');$('feedLabel').textContent=on?'Live feed':'Feed offline';$('dashFeed').textContent=on?'Live EUR/USD feed':'Waiting for live feed';$('manualFeed').textContent=on?'Live':'Offline';}
-function fmtPrice(v){return Number(v).toFixed(5)}
-function onTick(t){const p=Number(t.quote);if(!Number.isFinite(p))return;latestPrice=p;lastTickAt=Date.now();ticks++;prices.push(p);if(prices.length>1000)prices.shift();$('livePrice').textContent=fmtPrice(p);$('dashPrice').textContent=fmtPrice(p);$('manualPrice').textContent=fmtPrice(p);$('tickTime').textContent='Last tick '+new Date(Number(t.epoch||Date.now()/1000)*1000).toLocaleTimeString();$('tickCount').textContent=ticks;setFeed(true);analyse();drawChart();}
-function onOhlc(c){const item={open:+c.open,high:+c.high,low:+c.low,close:+c.close,epoch:+c.epoch};if(![item.open,item.high,item.low,item.close].every(Number.isFinite))return;const last=candles[candles.length-1];if(last&&last.epoch===item.epoch)candles[candles.length-1]=item;else candles.push(item);if(candles.length>300)candles.shift();analyse();}
-function ema(a,n){if(a.length<n)return null;let e=a.slice(0,n).reduce((x,y)=>x+y,0)/n;const k=2/(n+1);for(let i=n;i<a.length;i++)e=a[i]*k+e*(1-k);return e;}
-function rsi(a,n=14){if(a.length<n+1)return null;let g=0,l=0;for(let i=1;i<=n;i++){const d=a[i]-a[i-1];if(d>0)g+=d;else l-=d;}g/=n;l/=n;for(let i=n+1;i<a.length;i++){const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;}return l===0?100:100-100/(1+g/l);}
-function atr(cs,n=14){if(cs.length<n+1)return null;const tr=[];for(let i=1;i<cs.length;i++){const c=cs[i],prev=cs[i-1].close;tr.push(Math.max(c.high-c.low,Math.abs(c.high-prev),Math.abs(c.low-prev)));}return tr.slice(-n).reduce((a,b)=>a+b,0)/n;}
-function analyse(){const e9=ema(prices,9),e21=ema(prices,21),rv=rsi(prices),av=atr(candles);$('ema9').textContent=e9?fmtPrice(e9):'—';$('ema21').textContent=e21?fmtPrice(e21):'—';$('rsi').textContent=rv===null?'—':rv.toFixed(1);$('volatility').textContent=av===null?'—':av.toFixed(5);$('volatilityLabel').textContent=av===null?'Need at least 15 candles':'Average true range · '+$('candleInterval').selectedOptions[0].textContent;
-let sig='WAIT',reason='Waiting for enough tick and candle history.';const fresh=Date.now()-lastTickAt<15000;if(!fresh)reason='Feed is stale; no entry signal.';else if(e9!==null&&e21!==null&&rv!==null){if(e9>e21&&rv>=52&&rv<=70){sig='BUY';reason='EMA 9 is above EMA 21 and RSI confirms positive momentum. This is an indication, not a prediction.';}else if(e9<e21&&rv>=30&&rv<=48){sig='SELL';reason='EMA 9 is below EMA 21 and RSI confirms negative momentum. This is an indication, not a prediction.';}else reason='Indicators do not agree strongly enough. Wait for confirmation.';}if(!fresh||e9===null||e21===null||rv===null)sig='WAIT';$('signal').textContent=sig;$('signal').className='signal '+sig.toLowerCase();$('signalReason').textContent=reason;$('dashSignal').textContent=sig;$('dashReason').textContent=reason;$('manualSignal').textContent=sig;$('builderPreview').textContent='Current EUR/USD status: '+sig+'. '+reason+' Strategy rules are for review only.';}
-function drawChart(){const c=$('chart'),ctx=c.getContext('2d'),rect=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.width=Math.max(1,rect.width*dpr);c.height=Math.max(1,rect.height*dpr);ctx.scale(dpr,dpr);const w=rect.width,h=rect.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#edf0f5';ctx.lineWidth=1;for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,h*i/5);ctx.lineTo(w,h*i/5);ctx.stroke();}if(prices.length<2)return;const data=prices.slice(-100),lo=Math.min(...data),hi=Math.max(...data),range=hi-lo||.0001;ctx.beginPath();data.forEach((p,i)=>{const x=i/(data.length-1)*w,y=h-12-(p-lo)/range*(h-24);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.strokeStyle='#159b79';ctx.lineWidth=2.3;ctx.stroke();}
-async function checkContracts(){if(!ws||ws.readyState!==WebSocket.OPEN)return;$('contractsStatus').textContent='Checking…';try{const r=await send({contracts_for:SYMBOL});const list=r.contracts_for?.available||[];const types=list.map(x=>String(x.contract_type||'').toUpperCase());const supported=['CALL','PUT'].filter(x=>types.includes(x));if(!supported.length){$('contractsStatus').textContent='Not available';$('contractsTable').innerHTML='<tr><td colspan="5">Deriv did not list CALL/PUT contracts for EUR/USD. No quote can be compared for these contracts.</td></tr>';return;}if(!accountCurrency){$('contractsStatus').textContent='Currency required';$('contractsTable').innerHTML='<tr><td colspan="5">Connect an account with a known currency before requesting stake-based quotes.</td></tr>';return;}const amount=1,durations=[5,10,15,20,30,50],jobs=[];for(const type of supported)for(const duration of durations)jobs.push((async()=>{const q=await send({proposal:1,amount,basis:'stake',contract_type:type,currency:accountCurrency,duration,duration_unit:'t',underlying_symbol:SYMBOL});const p=q.proposal;if(!p)throw Error('No proposal returned');return {type,duration,stake:Number(p.ask_price??amount),payout:Number(p.payout),net:Number(p.payout)-Number(p.ask_price??amount)};})());const results=await Promise.allSettled(jobs);const rows=results.filter(x=>x.status==='fulfilled').map(x=>x.value);$('contractsStatus').textContent=rows.length+' live quote(s)';$('contractsTable').innerHTML=rows.length?rows.map(x=>`<tr><td>${x.type}</td><td>${x.duration} ticks</td><td>${money(x.stake,accountCurrency)}</td><td>${money(x.payout,accountCurrency)}</td><td class="${x.net>=0?'good':'bad'}">${money(x.net,accountCurrency)}</td></tr>`).join(''):'<tr><td colspan="5">No valid quotes returned for these durations.</td></tr>';}catch(e){$('contractsStatus').textContent='Check failed';$('contractsTable').innerHTML='<tr><td colspan="5">'+escapeHtml(e.message)+'</td></tr>';}}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-async function start(){if(running)return;running=true;setButtons(true);$('scanStatus').textContent='Connecting to Deriv and loading EUR/USD history…';try{await connectSocket();const active=await send({active_symbols:'brief',product_type:'basic'});const found=(active.active_symbols||[]).some(s=>s.symbol===SYMBOL);if(!found)throw Error('Deriv did not return EUR/USD (frxEURUSD) as an active symbol.');const gran=Number($('candleInterval').value),count=Number($('tickWindow').value);const [hist,candleHist]=await Promise.all([send({ticks_history:SYMBOL,count,end:'latest',style:'ticks'}),send({ticks_history:SYMBOL,count:150,end:'latest',style:'candles',granularity:gran})]);prices=(hist.history?.prices||[]).map(Number).filter(Number.isFinite);ticks=prices.length;$('tickCount').textContent=ticks;candles=(candleHist.candles||[]).map(c=>({open:+c.open,high:+c.high,low:+c.low,close:+c.close,epoch:+c.epoch}));if(prices.length)onTick({quote:prices[prices.length-1],epoch:hist.history.times?.[hist.history.times.length-1]||Date.now()/1000});if(candles.length)analyse();await send({ticks:SYMBOL,subscribe:1});tickSub=true;await send({ticks_history:SYMBOL,count:1,end:'latest',style:'candles',granularity:gran,subscribe:1});ohlcSub=true;setFeed(true);$('scanStatus').textContent='Scanning EUR/USD only. Live tick and candle subscriptions are active.';checkContracts();}catch(e){$('scanStatus').textContent='Scan could not start: '+e.message;running=false;setButtons(false);}}
-function stop(){running=false;try{if(ws&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({forget_all:'ticks'}));}catch{}tickSub=false;ohlcSub=false;setButtons(false);$('scanStatus').textContent='Scan stopped. No trades were placed.';setFeed(false);}
-function setButtons(on){$('scanBtn').disabled=on;$('stopBtn').disabled=!on;$('mobileScan').disabled=on;$('mobileStop').disabled=!on;$('mobileScan').textContent=on?'Scanning EUR/USD…':'▶ Start EUR/USD scan';}
-$('scanBtn').onclick=start;$('mobileScan').onclick=start;$('stopBtn').onclick=stop;$('mobileStop').onclick=stop;$('candleInterval').onchange=()=>{if(running){stop();start();}};$('tickWindow').onchange=()=>{if(running){stop();start();}};$('aiButton').onclick=()=>alert('Orriah FX AI assistant: '+$('signal').textContent+' — '+$('signalReason').textContent);
-window.addEventListener('resize',drawChart);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&lastTickAt&&Date.now()-lastTickAt>20000){$('scanStatus').textContent='Feed may be stale. Stop and restart the scan if live ticks do not resume.';}});
-})();
-</script></body></html>
+const URL_WS = "wss://api.derivws.com/trading/v1/options/ws/public";
+const markets = {};
+const $ = id => document.getElementById(id);
+
+function connect() {
+  const ws = new WebSocket(URL_WS);
+  ws.onopen = () => {
+    $("status").textContent = "Connected. Loading markets…";
+    ws.send(JSON.stringify({ active_symbols: "brief" }));
+  };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.error) { $("status").textContent = "Deriv error: " + m.error.message; return; }
+    if (m.msg_type === "active_symbols") {
+      m.active_symbols.forEach(s => {
+        const id = s.underlying_symbol || s.symbol;
+        if (!/^(R_\d+|1HZ\d+V)$/.test(id)) return;
+        markets[id] = { name: s.underlying_symbol_name || s.display_name || id, digits: [] };
+        ws.send(JSON.stringify({ ticks_history: id, end: "latest", count: 1000, style: "ticks", subscribe: 1 }));
+      });
+      $("status").textContent = "Live. Updates every second.";
+    }
+    if (m.msg_type === "history") {
+      const x = markets[m.echo_req.ticks_history];
+      x.pip = m.pip_size;
+      x.digits = m.history.prices.map(p => lastDigit(p, x.pip));
+    }
+    if (m.msg_type === "tick") {
+      const x = markets[m.tick.symbol];
+      if (!x) return;
+      x.digits.push(lastDigit(m.tick.quote, m.tick.pip_size ?? x.pip));
+      if (x.digits.length > 1000) x.digits.shift();
+    }
+  };
+  ws.onclose = () => {
+    $("status").textContent = "Disconnected. Reconnecting…";
+    setTimeout(connect, 3000);
+  };
+}
+
+const lastDigit = (price, pip) => Number(Number(price).toFixed(pip).slice(-1));
+
+function stats(x) {
+  const d = x.digits.slice(-Number($("size").value));
+  const count = Array(10).fill(0);
+  d.forEach(n => count[n]++);
+  const pct = test => 100 * count.reduce((sum, c, n) => sum + (test(n) ? c : 0), 0) / d.length;
+  const digit = count.indexOf(Math.max(...count));
+  return { name: x.name, last: d[d.length - 1], digit,
+    even: pct(n => n % 2 === 0), odd: pct(n => n % 2 === 1),
+    over: pct(n => n > 4), under: pct(n => n < 5), top: 100 * count[digit] / d.length };
+}
+
+function draw() {
+  const key = $("rank").value;
+  const f = v => v.toFixed(1) + "%";
+  $("rows").innerHTML = Object.values(markets)
+    .filter(x => x.digits.length)
+    .map(stats)
+    .sort((a, b) => b[key] - a[key])
+    .map(s => `<tr><td>${s.name}</td><td>${s.last}</td><td>${f(s.even)}</td><td>${f(s.odd)}</td><td>${f(s.over)}</td><td>${f(s.under)}</td><td>${s.digit} (${f(s.top)})</td><td>${lean(s)}</td></tr>`)
+    .join("");
+}
+
+// A lean is shown only when one side is at least 53% of recent ticks
+const lean = s => s.even >= 53 ? "Even" : s.odd >= 53 ? "Odd" : "None";
+let watched = null;
+
+function say(text, red) {
+  $("alert").textContent = text;
+  $("alert").style.borderColor = red ? "#d33" : "var(--line)";
+  $("alert").style.color = red ? "#d33" : "var(--ink)";
+}
+
+$("go").onclick = () => {
+  const x = markets[$("watch").value];
+  if (!x || !x.digits.length) return say("Wait for the markets to load.");
+  const side = lean(stats(x));
+  if (side === "None") { watched = null; return say("No lean on this market. Do not start."); }
+  watched = { id: $("watch").value, side };
+  say("Watching " + x.name + ": " + side);
+};
+
+function check() {
+  const ids = Object.keys(markets);
+  if ($("watch").options.length !== ids.length)
+    $("watch").innerHTML = ids.map(i => `<option value="${i}">${markets[i].name}</option>`).join("");
+  const b = Number($("bal").value);
+  $("money").textContent = b * 0.01 < 0.35
+    ? "Balance too small to keep a stake within 1%."
+    : "Stake limit (1%): $" + (b * 0.01).toFixed(2) + ". Stop for the day after losing $" + (b * 0.05).toFixed(2) + ".";
+  if (!watched) return;
+  const x = markets[watched.id];
+  if (lean(stats(x)) !== watched.side) {
+    say("STOP your bot now. The " + watched.side + " lean on " + x.name + " has gone.", true);
+    watched = null;
+  }
+}
+
+connect();
+setInterval(() => { draw(); check(); }, 1000);
+</script>
+</body>
+</html>
+
