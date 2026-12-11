@@ -87,51 +87,54 @@ font-weight:700;margin-top:12px}
 </section>
 
 <section class="card">
-  <h2>Live market scanner</h2>
-  <div class="row">
-    <label>Rank by
+  <h2>EUR/USD live analyser</h2>
+  <p class="muted">Market: EUR/USD (Deriv symbol frxEURUSD). Only this market is loaded.</p>
+  <div class="grid">
+    <div class="metric"><small>Live price</small><strong id="livePrice">—</strong></div>
+    <div class="metric"><small>Price change (latest 100 ticks)</small><strong id="priceChange">—</strong></div>
+    <div class="metric"><small>Technical bias</small><strong id="technicalBias">Waiting…</strong></div>
+    <div class="metric"><small>Timeframe</small><strong id="timeframeLabel">1 minute</strong></div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <label>Technical timeframe
+      <select id="timeframe">
+        <option value="60" selected>1 minute</option>
+        <option value="300">5 minutes</option>
+        <option value="900">15 minutes</option>
+      </select>
+    </label>
+    <label>Historical digit sample
+      <select id="size">
+        <option>100</option><option>500</option><option selected>1000</option>
+      </select>
+    </label>
+    <label>Rank digits by
       <select id="rank">
-        <option value="even">Even %</option>
-        <option value="odd">Odd %</option>
-        <option value="over">Over 4 %</option>
-        <option value="under">Under 5 %</option>
+        <option value="even">Even %</option><option value="odd">Odd %</option>
+        <option value="over">Over 4 %</option><option value="under">Under 5 %</option>
         <option value="top">Most frequent digit %</option>
       </select>
     </label>
-    <label>Ticks
-      <select id="size">
-        <option>100</option>
-        <option>500</option>
-        <option selected>1000</option>
-      </select>
-    </label>
   </div>
-
-  <div class="row" style="margin-top:12px">
-    <label>Market to watch
-      <select id="watch"></select>
-    </label>
-    <button id="go">Start watching</button>
+  <div class="grid" style="margin-top:12px">
+    <div class="metric"><small>EMA 9</small><strong id="ema9">—</strong></div>
+    <div class="metric"><small>EMA 21</small><strong id="ema21">—</strong></div>
+    <div class="metric"><small>RSI 14</small><strong id="rsi14">—</strong></div>
+    <div class="metric"><small>Last tick digit</small><strong id="lastDigit">—</strong></div>
   </div>
-
-  <div id="alert" class="alert">Not watching.</div>
-
+  <div id="technicalNote" class="alert">Waiting for EUR/USD candles and live ticks…</div>
+  <h2 style="margin-top:18px">Historical last-digit statistics</h2>
+  <div class="row">
+    <button id="go">Watch historical digit lean</button>
+    <span id="watchStatus" class="muted">Not watching.</span>
+  </div>
   <div class="wrap" style="margin-top:14px">
     <table>
-      <thead>
-        <tr>
-          <th>Market</th><th>Last digit</th><th>Even</th>
-          <th>Odd</th><th>Over 4</th><th>Under 5</th>
-          <th>Top digit</th><th>Recent lean</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
+      <thead><tr><th>Market</th><th>Last digit</th><th>Even</th><th>Odd</th><th>Over 4</th><th>Under 5</th><th>Top digit</th><th>Recent lean</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="8">Waiting for live data…</td></tr></tbody>
     </table>
   </div>
-  <p class="footer">
-    These figures describe past ticks only. A historical digit frequency
-    does not predict the next result or guarantee a winning trade.
-  </p>
+  <p class="footer">Historical digit percentages describe past EUR/USD quote digits only. They do not predict the next tick. EMA/RSI are descriptive technical indicators, not guaranteed entry signals. This version does not place trades.</p>
 </section>
 
 </main>
@@ -145,7 +148,6 @@ const MARKET_WS = "wss://api.derivws.com/trading/v1/options/ws/public";
 const $ = id => document.getElementById(id);
 const markets = {};
 
-let marketSocket = null;
 let accountSocket = null;
 let sessionId = "";
 let accounts = [];
@@ -343,215 +345,300 @@ async function initialiseAccount() {
   }
 }
 
-// PUBLIC MARKET SCANNER
+// EUR/USD-ONLY PUBLIC MARKET SCANNER
 
-function lastDigit(price, pip) {
-  const decimals = Number.isInteger(Number(pip)) ? Number(pip) : 2;
+const EURUSD_SYMBOL = "frxEURUSD";
+let marketSocket = null;
+let reconnectTimer = null;
+let reconnectDelay = 2000;
+let reconnecting = false;
+let priceDigits = [];
+let pipSize = 5;
+let candleData = [];
+let tickSubscriptionId = null;
+let candleSubscriptionId = null;
+let latestPrice = null;
+let watchedSide = null;
+
+function setMarketStatus(message, error=false) {
+  $("marketStatus").textContent = message;
+  $("marketStatus").className = error ? "error" : "status";
+}
+
+function sendPublic(payload) {
+  if (!marketSocket || marketSocket.readyState !== WebSocket.OPEN) {
+    throw new Error("The public Deriv market connection is not open.");
+  }
+  marketSocket.send(JSON.stringify(payload));
+}
+
+function getLastDigit(price, decimals=pipSize) {
   const fixed = Number(price).toFixed(decimals);
-  return Number(fixed.slice(-1));
+  return Number(fixed.charAt(fixed.length - 1));
+}
+
+function requestEURUSD() {
+  sendPublic({
+    ticks_history: EURUSD_SYMBOL,
+    end: "latest",
+    count: 1000,
+    style: "ticks",
+    subscribe: 1,
+    req_id: 101
+  });
+  requestCandles();
+}
+
+function requestCandles() {
+  if (candleSubscriptionId) {
+    try { sendPublic({forget: candleSubscriptionId}); } catch (_) {}
+    candleSubscriptionId = null;
+  }
+  const granularity = Number($("timeframe").value);
+  sendPublic({
+    ticks_history: EURUSD_SYMBOL,
+    end: "latest",
+    count: 100,
+    style: "candles",
+    granularity,
+    subscribe: 1,
+    req_id: 102
+  });
+  $("timeframeLabel").textContent = granularity === 60 ? "1 minute" : granularity === 300 ? "5 minutes" : "15 minutes";
+  $("technicalNote").textContent = "Loading " + $("timeframeLabel").textContent + " EUR/USD candles…";
 }
 
 function connectMarkets() {
-  marketSocket = new WebSocket(MARKET_WS);
+  if (marketSocket && (marketSocket.readyState === WebSocket.OPEN || marketSocket.readyState === WebSocket.CONNECTING)) return;
+  reconnecting = false;
+  setMarketStatus("Connecting to Deriv public market data…");
+  try {
+    marketSocket = new WebSocket("wss://api.derivws.com/trading/v1/options/ws/public");
+  } catch (error) {
+    setMarketStatus("Could not create market connection: " + error.message, true);
+    scheduleReconnect();
+    return;
+  }
 
   marketSocket.onopen = () => {
-    $("marketStatus").textContent = "Connected. Loading live markets…";
-    marketSocket.send(JSON.stringify({active_symbols:"brief"}));
+    reconnectDelay = 2000;
+    setMarketStatus("Connected to Deriv. Checking EUR/USD availability…");
+    sendPublic({active_symbols: "brief", req_id: 100});
   };
 
   marketSocket.onmessage = event => {
     let message;
-
-    try {
-      message = JSON.parse(event.data);
-    } catch {
-      return;
-    }
+    try { message = JSON.parse(event.data); } catch (_) { return; }
 
     if (message.error) {
-      $("marketStatus").textContent = "Market error: " + message.error.message;
+      setMarketStatus("Deriv market error: " + message.error.message, true);
       return;
     }
 
     if (message.msg_type === "active_symbols") {
-      const symbols = message.active_symbols || [];
-
-      symbols.forEach(symbol => {
-        const id = symbol.underlying_symbol || symbol.symbol;
-
-        if (!/^(R_\d+|1HZ\d+V)$/.test(id)) return;
-        if (markets[id]) return;
-
-        markets[id] = {
-          name:symbol.underlying_symbol_name || symbol.display_name || id,
-          digits:[],
-          pip:2
-        };
-
-        marketSocket.send(JSON.stringify({
-          ticks_history:id,
-          end:"latest",
-          count:1000,
-          style:"ticks",
-          subscribe:1
-        }));
-      });
-
-      $("marketStatus").textContent = "Live market feed connected.";
-      updateWatchList();
+      const symbols = Array.isArray(message.active_symbols) ? message.active_symbols : [];
+      const found = symbols.find(item => item.symbol === EURUSD_SYMBOL || item.underlying_symbol === EURUSD_SYMBOL);
+      if (!found) {
+        setMarketStatus("EUR/USD (frxEURUSD) was not returned by Deriv. Check whether Forex is available for your account/region.", true);
+        return;
+      }
+      setMarketStatus("EUR/USD found. Loading live ticks and candles…");
+      requestEURUSD();
+      return;
     }
 
-    if (message.msg_type === "history") {
-      const id = message.echo_req?.ticks_history;
-      const market = markets[id];
-
-      if (!market || !message.history) return;
-
-      market.pip = Number(message.pip_size ?? market.pip);
-      market.digits = (message.history.prices || [])
-        .map(price => lastDigit(price, market.pip));
-      draw();
+    if (message.msg_type === "history" && message.history) {
+      pipSize = Number(message.pip_size || pipSize);
+      const prices = Array.isArray(message.history.prices) ? message.history.prices : [];
+      priceDigits = prices.map(price => getLastDigit(price, pipSize)).slice(-1000);
+      priceSeries.length = 0;
+      prices.slice(-100).forEach(addPrice);
+      if (message.subscription && message.subscription.id) tickSubscriptionId = message.subscription.id;
+      if (prices.length) {
+        latestPrice = Number(prices[prices.length - 1]);
+        updatePriceDisplay();
+      }
+      drawDigits();
+      setMarketStatus("EUR/USD live tick history loaded. Waiting for live updates…");
+      return;
     }
 
-    if (message.msg_type === "tick") {
-      const market = markets[message.tick.symbol];
-      if (!market) return;
+    if (message.msg_type === "candles" && Array.isArray(message.candles)) {
+      candleData = message.candles.filter(c => Number.isFinite(Number(c.close))).slice(-150);
+      if (message.subscription && message.subscription.id) candleSubscriptionId = message.subscription.id;
+      updateTechnicalAnalysis();
+      return;
+    }
 
-      market.pip = Number(message.tick.pip_size ?? market.pip);
-      market.digits.push(lastDigit(message.tick.quote, market.pip));
-
-      if (market.digits.length > 1000) market.digits.shift();
-      draw();
+    if (message.msg_type === "tick" && message.tick && message.tick.symbol === EURUSD_SYMBOL) {
+      const tick = message.tick;
+      pipSize = Number(tick.pip_size || pipSize);
+      if (Number.isFinite(Number(tick.quote))) {
+        latestPrice = Number(tick.quote);
+        addPrice(latestPrice);
+        priceDigits.push(getLastDigit(latestPrice, pipSize));
+        if (priceDigits.length > 1000) priceDigits.shift();
+        updatePriceDisplay();
+        drawDigits();
+      }
+      if (message.subscription && message.subscription.id) tickSubscriptionId = message.subscription.id;
     }
   };
 
+  marketSocket.onerror = () => setMarketStatus("Market WebSocket error. Check your internet connection.", true);
   marketSocket.onclose = () => {
-    $("marketStatus").textContent = "Market feed disconnected. Reconnecting…";
-    setTimeout(connectMarkets, 3000);
-  };
-
-  marketSocket.onerror = () => {
-    $("marketStatus").textContent = "Market feed connection error.";
+    setMarketStatus("Market feed disconnected. Reconnecting…", true);
+    scheduleReconnect();
   };
 }
 
-function stats(market) {
-  const digits = market.digits.slice(-Number($("size").value));
-  if (!digits.length) return null;
+function scheduleReconnect() {
+  if (reconnectTimer) return;
+  reconnecting = true;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    connectMarkets();
+  }, reconnectDelay);
+  reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+}
 
+function updatePriceDisplay() {
+  if (latestPrice === null) return;
+  $("livePrice").textContent = latestPrice.toFixed(pipSize);
+  if (priceDigits.length > 1) {
+    const firstPrice = priceSeries[0];
+    if (Number.isFinite(firstPrice) && firstPrice !== 0) {
+      const change = ((latestPrice - firstPrice) / firstPrice) * 100;
+      $("priceChange").textContent = (change >= 0 ? "+" : "") + change.toFixed(3) + "%";
+    }
+  }
+  $("lastDigit").textContent = priceDigits.length ? priceDigits[priceDigits.length - 1] : "—";
+}
+
+const priceSeries = [];
+function addPrice(price) {
+  priceSeries.push(Number(price));
+  if (priceSeries.length > 100) priceSeries.shift();
+}
+
+function ema(values, period) {
+  if (values.length < period) return null;
+  const k = 2 / (period + 1);
+  let result = values.slice(0, period).reduce((a,b) => a + b, 0) / period;
+  for (let i = period; i < values.length; i++) result = values[i] * k + result * (1-k);
+  return result;
+}
+
+function rsi(values, period=14) {
+  if (values.length <= period) return null;
+  let gains = 0, losses = 0;
+  for (let i = values.length-period; i < values.length; i++) {
+    const change = values[i] - values[i-1];
+    if (change > 0) gains += change;
+    else losses -= change;
+  }
+  if (losses === 0) return gains === 0 ? 50 : 100;
+  const rs = (gains/period) / (losses/period);
+  return 100 - (100 / (1 + rs));
+}
+
+function updateTechnicalAnalysis() {
+  const closes = candleData.map(c => Number(c.close)).filter(Number.isFinite);
+  const e9 = ema(closes, 9);
+  const e21 = ema(closes, 21);
+  const r = rsi(closes, 14);
+  $("ema9").textContent = e9 === null ? "Need 9 candles" : e9.toFixed(pipSize);
+  $("ema21").textContent = e21 === null ? "Need 21 candles" : e21.toFixed(pipSize);
+  $("rsi14").textContent = r === null ? "Need 15 candles" : r.toFixed(1);
+  if (e9 === null || e21 === null || r === null) {
+    $("technicalBias").textContent = "WAIT";
+    $("technicalNote").textContent = "Not enough candle history to calculate EMA 9, EMA 21 and RSI 14.";
+    return;
+  }
+  let bias = "WAIT";
+  let note = "Mixed conditions: EMA and RSI do not agree. Wait for clearer market structure.";
+  if (e9 > e21 && r >= 50 && r < 70) {
+    bias = "BUY BIAS";
+    note = "Bullish technical conditions: EMA 9 is above EMA 21 and RSI is between 50 and 70. This is an indicator reading, not an instruction to place a trade.";
+  } else if (e9 < e21 && r <= 50 && r > 30) {
+    bias = "SELL BIAS";
+    note = "Bearish technical conditions: EMA 9 is below EMA 21 and RSI is between 30 and 50. This is an indicator reading, not an instruction to place a trade.";
+  } else if (r >= 70) {
+    note = "RSI is at or above 70 (potentially overbought). Avoid treating the EMA direction alone as an entry signal.";
+  } else if (r <= 30) {
+    note = "RSI is at or below 30 (potentially oversold). Avoid treating the EMA direction alone as an entry signal.";
+  }
+  $("technicalBias").textContent = bias;
+  $("technicalNote").textContent = note;
+}
+
+function digitStats() {
+  const digits = priceDigits.slice(-Number($("size").value));
+  if (!digits.length) return null;
   const counts = Array(10).fill(0);
   digits.forEach(n => counts[n]++);
-
-  const pct = test =>
-    100 * counts.reduce((sum, count, n) =>
-      sum + (test(n) ? count : 0), 0) / digits.length;
-
+  const pct = test => 100 * counts.reduce((sum, count, n) => sum + (test(n) ? count : 0), 0) / digits.length;
   const digit = counts.indexOf(Math.max(...counts));
-
   return {
-    name:market.name,
-    last:digits[digits.length-1],
-    even:pct(n => n%2===0),
-    odd:pct(n => n%2===1),
-    over:pct(n => n>4),
-    under:pct(n => n<5),
+    name: "EUR/USD",
+    last: digits[digits.length-1],
+    even: pct(n => n % 2 === 0),
+    odd: pct(n => n % 2 === 1),
+    over: pct(n => n > 4),
+    under: pct(n => n < 5),
     digit,
-    top:100*counts[digit]/digits.length
+    top: 100 * counts[digit] / digits.length
   };
 }
 
-function lean(s) {
+function digitLean(s) {
   if (!s) return "Insufficient data";
   if (s.even >= 53) return "Even";
   if (s.odd >= 53) return "Odd";
   return "None";
 }
 
-function updateWatchList() {
-  const selected = $("watch").value;
-  const ids = Object.keys(markets);
-
-  $("watch").innerHTML = ids.map(id =>
-    `<option value="${id}">${markets[id].name}</option>`
-  ).join("");
-
-  if (ids.includes(selected)) $("watch").value = selected;
-}
-
-function draw() {
-  const key = $("rank").value;
-  const fmt = value => value.toFixed(1) + "%";
-
-  const rows = Object.values(markets)
-    .map(stats)
-    .filter(Boolean)
-    .sort((a,b) => b[key]-a[key]);
-
-  $("rows").innerHTML = rows.map(s => `
-    <tr>
-      <td>${s.name}</td>
-      <td>${s.last}</td>
-      <td>${fmt(s.even)}</td>
-      <td>${fmt(s.odd)}</td>
-      <td>${fmt(s.over)}</td>
-      <td>${fmt(s.under)}</td>
-      <td>${s.digit} (${fmt(s.top)})</td>
-      <td>${lean(s)}</td>
-    </tr>
-  `).join("");
-
-  updateWatchList();
-  checkWatchedMarket();
-}
-
-function say(message, error=false) {
-  $("alert").textContent = message;
-  $("alert").style.borderColor = error ? "#d33" : "var(--line)";
-  $("alert").style.color = error ? "#d33" : "var(--ink)";
-}
-
-function checkWatchedMarket() {
-  if (!watched) return;
-
-  const market = markets[watched.id];
-  if (!market) return;
-
-  const current = lean(stats(market));
-
-  if (current !== watched.side) {
-    say("STOP WARNING: The " + watched.side +
-      " lean on " + market.name + " has changed. Check your bot manually.", true);
-    watched = null;
+function drawDigits() {
+  const s = digitStats();
+  if (!s) {
+    $("rows").innerHTML = '<tr><td colspan="8">Waiting for EUR/USD tick history…</td></tr>';
+    return;
+  }
+  const fmt = n => n.toFixed(1) + "%";
+  const rank = $("rank").value;
+  const cells = [s.name, s.last, fmt(s.even), fmt(s.odd), fmt(s.over), fmt(s.under), s.digit + " (" + fmt(s.top) + ")", digitLean(s)];
+  $("rows").innerHTML = "<tr>" + cells.map((v,i) => "<td>" + String(v) + "</td>").join("") + "</tr>";
+  if (watchedSide) {
+    const current = digitLean(s);
+    if (current !== watchedSide) {
+      $("watchStatus").textContent = "WARNING: historical " + watchedSide + " lean changed to " + current + ". Recheck manually.";
+      watchedSide = null;
+    }
   }
 }
 
 $("go").onclick = () => {
-  const id = $("watch").value;
-  const market = markets[id];
-
-  if (!market || !market.digits.length) {
-    say("Wait for live market data to load.", true);
+  const s = digitStats();
+  const side = digitLean(s);
+  if (!s || side === "None" || side === "Insufficient data") {
+    watchedSide = null;
+    $("watchStatus").textContent = "No clear Even/Odd historical lean. Not watching.";
     return;
   }
-
-  const side = lean(stats(market));
-
-  if (side === "None" || side === "Insufficient data") {
-    watched = null;
-    say("No clear Even/Odd lean. Do not start based on this reading.");
-    return;
-  }
-
-  watched = {id, side};
-  say("Watching " + market.name + ": " + side +
-    ". This is a historical digit lean, not a guaranteed trade signal.");
+  watchedSide = side;
+  $("watchStatus").textContent = "Watching historical " + side + " lean. This is not a Forex direction signal.";
 };
 
-$("rank").onchange = draw;
-$("size").onchange = draw;
+$("timeframe").onchange = () => {
+  if (marketSocket && marketSocket.readyState === WebSocket.OPEN) requestCandles();
+};
+$("rank").onchange = drawDigits;
+$("size").onchange = drawDigits;
 
 connectMarkets();
 initialiseAccount();
+
 </script>
 </body>
 </html>
+
