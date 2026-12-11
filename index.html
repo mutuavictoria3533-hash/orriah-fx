@@ -3,178 +3,166 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orriah FX — Market analyser</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090e19">
+<title>Orriah FX - Trading Terminal</title>
 <style>
 :root {
-  --bg:#090e19;
-  --panel:#121b2b;
-  --panel2:#19253a;
-  --line:#293951;
-  --text:#f4f7fc;
-  --muted:#9aa9bd;
-  --green:#20d69a;
-  --red:#ff6177;
-  --purple:#a78bfa;
-  --orange:#ffb454;
+  --bg:#090e19; --panel:#121c2c; --panel2:#1a2940;
+  --line:#2a3b53; --text:#f4f7fc; --muted:#9aabc1;
+  --green:#19d69a; --red:#ff6379; --orange:#ffb454;
+  --purple:#ae91ff;
 }
-* {box-sizing:border-box}
-body {
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial, sans-serif;
-}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:Arial,sans-serif; }
 header {
-  padding:20px;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  flex-wrap:wrap;
+  position:sticky; top:0; z-index:5; background:var(--bg);
+  border-bottom:1px solid var(--line); padding:16px 20px;
+  display:flex; align-items:center; justify-content:space-between;
 }
-.brand {font-size:24px;font-weight:800}
-.brand span {color:var(--green)}
-.subtitle {font-size:12px;color:var(--muted);margin-top:4px}
-.status {
-  font-size:12px;
-  color:var(--orange);
-  background:#332817;
-  padding:8px 12px;
-  border-radius:20px;
+.logo { font-size:24px; font-weight:800; }
+.logo span { color:var(--green); }
+.sub { color:var(--muted); font-size:11px; margin-top:4px; }
+.status { font-size:11px; color:var(--orange); background:#382c1d; padding:9px 12px; border-radius:20px; }
+.layout { display:flex; min-height:calc(100vh - 65px); }
+nav { width:205px; flex-shrink:0; padding:12px; border-right:1px solid var(--line); background:#0d1523; }
+nav button {
+  width:100%; text-align:left; padding:13px 12px; margin:3px 0;
+  color:var(--muted); background:transparent; border:0; border-radius:8px; cursor:pointer;
 }
-main {max-width:1100px;margin:auto;padding:18px}
-h2 {font-size:17px;margin:0 0 15px}
-.panel {
-  background:var(--panel);
-  border:1px solid var(--line);
-  border-radius:14px;
-  padding:17px;
-  margin-bottom:16px;
+nav button.active,nav button:hover { background:var(--panel2); color:var(--green); }
+main { flex:1; min-width:0; max-width:1400px; padding:20px; }
+.page { display:none; }
+.page.active { display:block; }
+h1 { font-size:22px; margin:0; }
+h2 { font-size:16px; margin:0 0 15px; }
+h3 { font-size:13px; color:var(--purple); }
+p { line-height:1.5; }
+.muted { color:var(--muted); font-size:12px; }
+.panel { background:var(--panel); border:1px solid var(--line); border-radius:13px; padding:16px; margin-bottom:15px; }
+.grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; }
+.grid.two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.stat { min-width:0; padding:13px; background:var(--panel2); border-radius:9px; }
+.stat small { display:block; font-size:11px; color:var(--muted); margin-bottom:9px; }
+.stat strong { font-size:16px; overflow-wrap:anywhere; }
+label { display:block; color:var(--muted); font-size:11px; margin:12px 0 6px; }
+input,select {
+  width:100%; padding:12px; color:var(--text); background:var(--panel2);
+  border:1px solid var(--line); border-radius:8px;
 }
-.grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
+button.action,button.secondary,button.danger {
+  border:0; padding:12px 15px; border-radius:8px; cursor:pointer; font-weight:bold;
 }
-@media(min-width:700px) {
-  .grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+button.action { background:var(--green); color:#061a14; }
+button.secondary { background:var(--panel2); color:var(--text); border:1px solid var(--line); }
+button.danger { background:#4b202d; color:#ff9aaa; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+.actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:14px; }
+.tablewrap { overflow-x:auto; }
+table { width:100%; min-width:540px; border-collapse:collapse; font-size:12px; }
+th,td { padding:12px; border-bottom:1px solid var(--line); text-align:left; }
+th { color:var(--muted); font-weight:normal; }
+.notice { background:var(--panel2); padding:13px; border-radius:9px; color:var(--muted); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.signal { font-size:22px!important; }
+.green { color:var(--green); } .red { color:var(--red); } .orange { color:var(--orange); }
+.chart {
+  min-height:220px; display:flex; align-items:center; justify-content:center;
+  text-align:center; padding:15px; border-radius:9px; background:var(--panel2);
+  color:var(--muted); font-size:12px;
 }
-label {
-  display:block;
-  color:var(--muted);
-  font-size:12px;
-  margin-bottom:7px;
+.badge { color:var(--orange); background:#382c1d; border-radius:20px; padding:7px 10px; font-size:10px; }
+footer { text-align:center; color:var(--muted); font-size:10px; padding:20px; }
+@media(max-width:800px) {
+  .layout { display:block; }
+  nav { width:100%; display:flex; overflow-x:auto; border-right:0; border-bottom:1px solid var(--line); }
+  nav button { width:auto; flex-shrink:0; white-space:nowrap; }
+  main { padding:13px; }
+  .grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
-select,input {
-  width:100%;
-  background:var(--panel2);
-  color:var(--text);
-  border:1px solid var(--line);
-  border-radius:9px;
-  padding:12px;
-  outline:none;
-}
-button {
-  border:0;
-  border-radius:10px;
-  padding:13px 18px;
-  font-weight:700;
-  cursor:pointer;
-}
-button:disabled {opacity:.5;cursor:not-allowed}
-.primary {background:var(--green);color:#061a14}
-.secondary {background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-.danger {background:#49202b;color:#ff9aaa}
-.actions {display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
-.result-grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px;
-}
-.result {
-  background:var(--panel2);
-  border-radius:10px;
-  padding:13px;
-  min-height:75px;
-}
-.result small {color:var(--muted);display:block;margin-bottom:8px}
-.result strong {font-size:15px;overflow-wrap:anywhere}
-.signal {font-size:22px!important}
-.green {color:var(--green)}
-.red {color:var(--red)}
-.orange {color:var(--orange)}
-.muted {color:var(--muted)}
-.message {
-  background:var(--panel2);
-  padding:13px;
-  border-radius:9px;
-  color:var(--muted);
-  font-size:13px;
-  line-height:1.6;
-  overflow-wrap:anywhere;
-}
-.section-title {margin:18px 0 9px;font-size:13px;color:var(--purple)}
-footer {
-  text-align:center;
-  color:var(--muted);
-  font-size:11px;
-  padding:20px;
-}
+@media(max-width:390px) { .grid.two { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 
 <header>
   <div>
-    <div class="brand">Orriah <span>FX</span></div>
-    <div class="subtitle">Market analyser</div>
+    <div class="logo">Orriah <span>FX</span></div>
+    <div class="sub">Professional trading terminal</div>
   </div>
-  <div class="status" id="connectionStatus">Backend not verified</div>
+  <div class="status" id="connectionStatus">Backend not connected</div>
 </header>
+
+<div class="layout">
+<nav>
+  <button class="active" data-page="dashboard">⌂ Dashboard</button>
+  <button data-page="scanner">◉ Pro Scanner</button>
+  <button data-page="charts">▥ Charts</button>
+  <button data-page="manual">⇅ Manual Trading</button>
+  <button data-page="bots">⚙ Bot Builder</button>
+  <button data-page="positions">▤ Trade Monitor</button>
+  <button data-page="risk">◈ Risk Manager</button>
+  <button data-page="account">◎ Deriv Account</button>
+</nav>
 
 <main>
 
-  <section class="panel">
-    <h2>Market scanner</h2>
+<section class="page active" id="dashboard">
+  <h1>Dashboard</h1>
+  <p class="muted">Your trading overview and account activity.</p>
+  <div class="grid">
+    <div class="stat"><small>Account balance</small><strong id="balance">Not connected</strong></div>
+    <div class="stat"><small>Open positions</small><strong id="openCount">—</strong></div>
+    <div class="stat"><small>Today's P/L</small><strong id="dailyPL">—</strong></div>
+    <div class="stat"><small>Account status</small><strong id="accountState">Offline</strong></div>
+  </div>
+  <div class="panel" style="margin-top:15px">
+    <h2>Market overview</h2>
+    <div class="grid two">
+      <div class="stat"><small>Scanner status</small><strong id="scannerState">Idle</strong></div>
+      <div class="stat"><small>Best opportunity</small><strong id="bestMarket">Awaiting scan</strong></div>
+    </div>
+    <div class="actions">
+      <button class="action" onclick="showPage('scanner')">Open Pro Scanner</button>
+      <button class="secondary" onclick="showPage('account')">Deriv account</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Recent activity</h2>
+    <div class="notice" id="activity">No activity received yet.</div>
+  </div>
+</section>
 
-    <div class="grid">
-      <div>
-        <label for="marketGroup">Market category</label>
-        <select id="marketGroup">
-          <option value="all">All markets</option>
+<section class="page" id="scanner">
+  <h1>Pro Scanner</h1>
+  <p class="muted">Find and rank live market opportunities.</p>
+  <div class="panel">
+    <h2>Scanner settings</h2>
+    <div class="grid two">
+      <div><label>Market category</label>
+        <select id="category">
           <option value="synthetic">Synthetic indices</option>
           <option value="forex">Forex</option>
           <option value="commodities">Commodities</option>
+          <option value="all">All markets</option>
         </select>
       </div>
-
-      <div>
-        <label for="market">Select market</label>
-        <select id="market">
-          <option value="AUTO">Automatic selection</option>
-          <option value="R_10">Volatility 10 Index</option>
-          <option value="R_25">Volatility 25 Index</option>
-          <option value="R_50">Volatility 50 Index</option>
-          <option value="R_75">Volatility 75 Index</option>
-          <option value="R_100">Volatility 100 Index</option>
-          <option value="1HZ10V">Volatility 10 (1s) Index</option>
-          <option value="1HZ25V">Volatility 25 (1s) Index</option>
-          <option value="1HZ50V">Volatility 50 (1s) Index</option>
-          <option value="1HZ75V">Volatility 75 (1s) Index</option>
-          <option value="1HZ100V">Volatility 100 (1s) Index</option>
-          <option value="frxEURUSD">EUR/USD</option>
-          <option value="frxGBPUSD">GBP/USD</option>
-          <option value="frxUSDJPY">USD/JPY</option>
-          <option value="frxAUDUSD">AUD/USD</option>
-          <option value="frxXAUUSD">Gold / XAUUSD</option>
+      <div><label>Market selection</label>
+        <select id="symbol">
+          <option value="AUTO">Automatic - best market</option>
+          <option value="R_10">Volatility 10</option>
+          <option value="R_25">Volatility 25</option>
+          <option value="R_50">Volatility 50</option>
+          <option value="R_75">Volatility 75</option>
+          <option value="R_100">Volatility 100</option>
+          <option value="1HZ10V">Volatility 10 (1s)</option>
+          <option value="1HZ25V">Volatility 25 (1s)</option>
+          <option value="1HZ50V">Volatility 50 (1s)</option>
+          <option value="1HZ75V">Volatility 75 (1s)</option>
+          <option value="1HZ100V">Volatility 100 (1s)</option>
         </select>
       </div>
-
-      <div>
-        <label for="timeframe">Candle interval</label>
-        <select id="timeframe">
+      <div><label>Candle interval</label>
+        <select id="interval">
           <option value="60">1 minute</option>
           <option value="120">2 minutes</option>
           <option value="300">5 minutes</option>
@@ -182,297 +170,530 @@ footer {
           <option value="3600">1 hour</option>
         </select>
       </div>
-
-      <div>
-        <label for="candleCount">Candles to analyse</label>
+      <div><label>Historical candles</label>
         <select id="candleCount">
-          <option value="100">100 candles</option>
-          <option value="200" selected>200 candles</option>
-          <option value="500">500 candles</option>
+          <option value="100">100</option>
+          <option value="200" selected>200</option>
+          <option value="500">500</option>
         </select>
       </div>
     </div>
-
     <div class="actions">
-      <button class="primary" id="scanButton" onclick="scanMarket()">SCAN MARKET</button>
-      <button class="secondary" onclick="checkBackend()">CHECK CONNECTION</button>
-      <button class="danger" onclick="stopScanner()">STOP</button>
+      <button class="action" id="scanButton" onclick="scanMarkets()">SCAN MARKETS</button>
+      <button class="secondary" onclick="checkBackend()">CHECK BACKEND</button>
+      <button class="danger" onclick="stopScanner()">STOP SCAN</button>
     </div>
-    <p class="muted" id="scanMessage">Ready. A live scan requires a working backend connected to Deriv.</p>
-  </section>
-
-  <section class="panel">
-    <h2>Analysis results</h2>
-    <div class="result-grid">
-      <div class="result">
-        <small>Trading signal</small>
-        <strong class="signal orange" id="signal">WAIT</strong>
-      </div>
-      <div class="result">
-        <small>Selected market</small>
-        <strong id="resultMarket">Not scanned</strong>
-      </div>
-      <div class="result">
-        <small>Volatility</small>
-        <strong id="volatility">—</strong>
-      </div>
-      <div class="result">
-        <small>Market trend</small>
-        <strong id="trend">—</strong>
-      </div>
-      <div class="result">
-        <small>Trade type</small>
-        <strong id="tradeType">—</strong>
-      </div>
-      <div class="result">
-        <small>Contract</small>
-        <strong id="contract">—</strong>
-      </div>
-      <div class="result">
-        <small>Recommended duration</small>
-        <strong id="duration">—</strong>
-      </div>
-      <div class="result">
-        <small>Ticks</small>
-        <strong id="ticks">—</strong>
-      </div>
+    <p class="muted" id="scanMessage">Ready. Live analysis requires the backend.</p>
+  </div>
+  <div class="panel">
+    <h2>Market rankings</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Market</th><th>Signal</th><th>Trend</th><th>Volatility</th><th>Score</th></tr></thead>
+        <tbody id="rankings"><tr><td colspan="5">No verified market data.</td></tr></tbody>
+      </table>
     </div>
-
-    <div class="section-title">Indicator readings</div>
-    <div class="result-grid">
-      <div class="result"><small>EMA 9</small><strong id="ema9">—</strong></div>
-      <div class="result"><small>EMA 21</small><strong id="ema21">—</strong></div>
-      <div class="result"><small>RSI 14</small><strong id="rsi">—</strong></div>
-      <div class="result"><small>MACD</small><strong id="macd">—</strong></div>
-      <div class="result"><small>ATR</small><strong id="atr">—</strong></div>
-      <div class="result"><small>Support</small><strong id="support">—</strong></div>
-      <div class="result"><small>Resistance</small><strong id="resistance">—</strong></div>
-      <div class="result"><small>Analysis confidence</small><strong id="confidence">—</strong></div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <h2>Trading conditions</h2>
-    <div class="section-title">Purchase conditions</div>
-    <div class="message" id="purchaseConditions">Waiting for a genuine market analysis.</div>
-
-    <div class="section-title">Sell conditions</div>
-    <div class="message" id="sellConditions">Waiting for a genuine market analysis.</div>
-
-    <div class="section-title">Analysis explanation</div>
-    <div class="message" id="explanation">No signal has been generated.</div>
-  </section>
-
-  <section class="panel">
-    <h2>Risk controls</h2>
+  </div>
+  <div class="panel">
+    <h2>Selected market analysis</h2>
     <div class="grid">
-      <div>
-        <label for="stake">Maximum stake (USD)</label>
-        <input id="stake" type="number" min="0.35" step="0.01" value="1">
-      </div>
-      <div>
-        <label for="dailyLoss">Maximum daily loss (USD)</label>
-        <input id="dailyLoss" type="number" min="1" step="0.01" value="5">
-      </div>
-      <div>
-        <label for="maxLosses">Maximum consecutive losses</label>
-        <input id="maxLosses" type="number" min="1" max="10" value="3">
-      </div>
-      <div>
-        <label for="maxPositions">Maximum open positions</label>
-        <input id="maxPositions" type="number" min="1" max="5" value="1">
-      </div>
+      <div class="stat"><small>Signal</small><strong class="signal orange" id="signal">WAIT</strong></div>
+      <div class="stat"><small>Market</small><strong id="analysisMarket">—</strong></div>
+      <div class="stat"><small>Volatility</small><strong id="volatility">—</strong></div>
+      <div class="stat"><small>Trend</small><strong id="trend">—</strong></div>
+      <div class="stat"><small>Trade type</small><strong id="tradeType">—</strong></div>
+      <div class="stat"><small>Contract</small><strong id="contract">—</strong></div>
+      <div class="stat"><small>Duration</small><strong id="duration">—</strong></div>
+      <div class="stat"><small>Ticks</small><strong id="ticks">—</strong></div>
+      <div class="stat"><small>EMA 9</small><strong id="ema9">—</strong></div>
+      <div class="stat"><small>EMA 21</small><strong id="ema21">—</strong></div>
+      <div class="stat"><small>RSI 14</small><strong id="rsi">—</strong></div>
+      <div class="stat"><small>MACD</small><strong id="macd">—</strong></div>
+      <div class="stat"><small>ATR</small><strong id="atr">—</strong></div>
+      <div class="stat"><small>Support</small><strong id="support">—</strong></div>
+      <div class="stat"><small>Resistance</small><strong id="resistance">—</strong></div>
+      <div class="stat"><small>Confidence</small><strong id="confidence">—</strong></div>
     </div>
-    <p class="muted">These are displayed settings only. They do not enforce trading limits until the backend implements them.</p>
-  </section>
+    <h3>Purchase conditions</h3>
+    <div class="notice" id="purchaseConditions">Waiting for analysis.</div>
+    <h3>Sell conditions</h3>
+    <div class="notice" id="sellConditions">Waiting for analysis.</div>
+    <h3>Analysis explanation</h3>
+    <div class="notice" id="explanation">No analysis received.</div>
+  </div>
+</section>
 
-  <section class="panel">
-    <h2>Deriv account</h2>
-    <div class="message" id="derivMessage">
-      Deriv account authorization has not been verified. This page does not access your account or place trades.
+<section class="page" id="charts">
+  <h1>Charts & Indicators</h1>
+  <p class="muted">Live price charts and technical analysis.</p>
+  <div class="panel">
+    <label>Market</label>
+    <select id="chartSymbol">
+      <option value="R_10">Volatility 10</option>
+      <option value="R_25">Volatility 25</option>
+      <option value="R_50">Volatility 50</option>
+      <option value="R_75">Volatility 75</option>
+      <option value="R_100">Volatility 100</option>
+      <option value="1HZ100V">Volatility 100 (1s)</option>
+    </select>
+    <label>Chart interval</label>
+    <select id="chartInterval">
+      <option value="60">1 minute</option>
+      <option value="300">5 minutes</option>
+      <option value="900">15 minutes</option>
+      <option value="3600">1 hour</option>
+    </select>
+    <div class="actions"><button class="action" onclick="loadChart()">LOAD CHART</button></div>
+  </div>
+  <div class="panel">
+    <div class="chart" id="chartArea">No live chart data. Connect the backend to load verified candles.</div>
+  </div>
+  <div class="panel">
+    <h2>Indicators</h2>
+    <div class="grid">
+      <div class="stat"><small>EMA 9</small><strong id="chartEma9">—</strong></div>
+      <div class="stat"><small>EMA 21</small><strong id="chartEma21">—</strong></div>
+      <div class="stat"><small>RSI</small><strong id="chartRsi">—</strong></div>
+      <div class="stat"><small>MACD</small><strong id="chartMacd">—</strong></div>
     </div>
-  </section>
+  </div>
+</section>
 
+<section class="page" id="manual">
+  <h1>Manual Trading</h1>
+  <p class="muted">Prepare and place a trade through your authorized Deriv account.</p>
+  <div class="panel">
+    <div class="grid two">
+      <div><label>Market</label>
+        <select id="tradeSymbol">
+          <option value="R_10">Volatility 10</option>
+          <option value="R_25">Volatility 25</option>
+          <option value="R_50">Volatility 50</option>
+          <option value="R_75">Volatility 75</option>
+          <option value="R_100">Volatility 100</option>
+          <option value="1HZ100V">Volatility 100 (1s)</option>
+        </select>
+      </div>
+      <div><label>Contract direction</label>
+        <select id="tradeDirection"><option value="CALL">Rise</option><option value="PUT">Fall</option></select>
+      </div>
+      <div><label>Stake (USD)</label><input id="tradeStake" type="number" min="0.35" step="0.01" value="1"></div>
+      <div><label>Duration in ticks</label><input id="tradeTicks" type="number" min="1" max="1000" value="5"></div>
+    </div>
+    <div class="actions">
+      <button class="action" onclick="placeTrade()">PLACE DEMO TRADE</button>
+    </div>
+    <p class="muted" id="tradeMessage">Trading is disabled until the backend and account authorization are configured.</p>
+  </div>
+</section>
+
+<section class="page" id="bots">
+  <h1>Bot Builder</h1>
+  <p class="muted">Configure automated trading strategies.</p>
+  <div class="panel">
+    <h2>Strategy settings</h2>
+    <div class="grid two">
+      <div><label>Strategy</label>
+        <select id="strategy">
+          <option value="ema_rsi">EMA crossover + RSI</option>
+          <option value="macd">MACD momentum</option>
+          <option value="trend">Trend confirmation</option>
+          <option value="custom">Custom strategy</option>
+        </select>
+      </div>
+      <div><label>Market</label>
+        <select id="botSymbol">
+          <option value="R_10">Volatility 10</option>
+          <option value="R_25">Volatility 25</option>
+          <option value="R_50">Volatility 50</option>
+          <option value="R_75">Volatility 75</option>
+          <option value="R_100">Volatility 100</option>
+        </select>
+      </div>
+      <div><label>Stake (USD)</label><input id="botStake" type="number" min="0.35" value="1" step="0.01"></div>
+      <div><label>Duration (ticks)</label><input id="botDuration" type="number" min="1" value="5"></div>
+    </div>
+    <div class="actions">
+      <button class="action" onclick="startBot()">START DEMO BOT</button>
+      <button class="danger" onclick="stopBot()">STOP BOT</button>
+    </div>
+    <p id="botMessage" class="notice">Bot is stopped. Automated trading is not active.</p>
+  </div>
+  <div class="panel">
+    <h2>Bot safety rules</h2>
+    <div class="notice">The backend must enforce stake limits, daily loss limits, duplicate-order prevention and reversal protection. A browser button alone cannot safely operate an automated trading bot.</div>
+  </div>
+</section>
+
+<section class="page" id="positions">
+  <h1>Trade Monitor</h1>
+  <p class="muted">Open contracts and trade history.</p>
+  <div class="panel">
+    <h2>Open positions</h2>
+    <div class="tablewrap">
+      <table><thead><tr><th>Contract ID</th><th>Market</th><th>Direction</th><th>Stake</th><th>Profit/Loss</th><th>Status</th></tr></thead>
+      <tbody id="positionsTable"><tr><td colspan="6">No account data received.</td></tr></tbody></table>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Trade history</h2>
+    <div class="tablewrap">
+      <table><thead><tr><th>Time</th><th>Market</th><th>Contract</th><th>Stake</th><th>Result</th></tr></thead>
+      <tbody id="historyTable"><tr><td colspan="5">No trade history received.</td></tr></tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="risk">
+  <h1>Risk Manager</h1>
+  <p class="muted">Set trading limits and account protection rules.</p>
+  <div class="panel">
+    <div class="grid two">
+      <div><label>Maximum stake (USD)</label><input id="maxStake" type="number" min="0.35" value="1" step="0.01"></div>
+      <div><label>Maximum daily loss (USD)</label><input id="maxDailyLoss" type="number" min="1" value="5" step="0.01"></div>
+      <div><label>Maximum consecutive losses</label><input id="maxConsecutive" type="number" min="1" max="10" value="3"></div>
+      <div><label>Maximum open positions</label><input id="maxOpen" type="number" min="1" max="5" value="1"></div>
+    </div>
+    <div class="actions">
+      <button class="action" onclick="saveRisk()">SAVE RISK SETTINGS</button>
+      <button class="danger" onclick="emergencyStop()">EMERGENCY STOP</button>
+    </div>
+    <p class="notice" id="riskMessage">These settings are not enforced until saved and verified by the backend.</p>
+  </div>
+</section>
+
+<section class="page" id="account">
+  <h1>Deriv Account</h1>
+  <p class="muted">Securely authorize your Deriv account.</p>
+  <div class="panel">
+    <h2>Account connection</h2>
+    <div class="notice" id="accountMessage">Your Deriv account has not been verified by Orriah FX. Authorize access through Deriv before using trading features.</div>
+    <div class="actions">
+      <button class="action" onclick="connectDeriv()">AUTHORIZE DERIV</button>
+      <button class="secondary" onclick="checkBackend()">CHECK BACKEND</button>
+      <button class="danger" onclick="disconnectDeriv()">DISCONNECT</button>
+    </div>
+    <p class="muted">Never enter your Deriv password or one-time security code into Orriah FX. Authorization must happen on Deriv's own website.</p>
+  </div>
+  <div class="panel">
+    <h2>Platform status</h2>
+    <div class="grid two">
+      <div class="stat"><small>API backend</small><strong id="apiState">Unverified</strong></div>
+      <div class="stat"><small>Deriv authorization</small><strong id="authState">Not connected</strong></div>
+    </div>
+  </div>
+</section>
+
+<footer>Orriah FX · Market analyser · Trading involves risk.</footer>
 </main>
-
-<footer>Orriah FX · Market analyser · Live data must be verified before trading.</footer>
+</div>
 
 <script>
 "use strict";
 
 /*
-  Orriah FX frontend configuration.
-  The Cloudflare Worker must implement these endpoints:
-  GET  /health
-  POST /api/scan
-
-  This frontend does not invent market data or trading signals.
+  FRONTEND CONFIGURATION
+  Backend URL: your existing Cloudflare Worker.
+  Required backend endpoints are documented in the next worker.js file.
 */
 const API_BASE = "https://orriah-fx-api.mutuavictoria3533.workers.dev";
+let scannerStopped = false;
+let emergencyStopped = false;
 
-let scanStopped = false;
+const $ = id => document.getElementById(id);
 
-const $ = (id) => document.getElementById(id);
-
-function setStatus(message, color) {
-  const el = $("connectionStatus");
-  el.textContent = message;
-  el.style.color = color || "var(--orange)";
+async function api(path, options = {}) {
+  const response = await fetch(API_BASE + path, {
+    ...options,
+    headers: {
+      "Content-Type":"application/json",
+      "Accept":"application/json",
+      ...(options.headers || {})
+    }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Server error " + response.status);
+  return data;
 }
 
-function setMessage(message) {
-  $("scanMessage").textContent = message;
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  const page = $(""+name);
+  if (page) page.classList.add("active");
+  const button = document.querySelector('nav button[data-page="' + name + '"]');
+  if (button) button.classList.add("active");
 }
 
-function resetResults() {
-  const ids = [
-    "resultMarket","volatility","trend","tradeType","contract",
-    "duration","ticks","ema9","ema21","rsi","macd","atr",
-    "support","resistance","confidence"
-  ];
-  ids.forEach(id => $(id).textContent = "—");
-
-  $("signal").textContent = "WAIT";
-  $("signal").className = "signal orange";
-  $("purchaseConditions").textContent = "Waiting for a genuine market analysis.";
-  $("sellConditions").textContent = "Waiting for a genuine market analysis.";
-  $("explanation").textContent = "No verified analysis is currently available.";
-}
+document.querySelectorAll("nav button[data-page]").forEach(button => {
+  button.addEventListener("click", () => showPage(button.dataset.page));
+});
 
 async function checkBackend() {
-  setStatus("Checking backend…");
+  $("connectionStatus").textContent = "Checking...";
   try {
-    const response = await fetch(API_BASE + "/health", {
-      method: "GET",
-      headers: {"Accept":"application/json"}
-    });
-
-    if (!response.ok) {
-      throw new Error("Backend returned HTTP " + response.status);
-    }
-
-    const data = await response.json();
-    setStatus("Backend responding", "var(--green)");
-    $("derivMessage").textContent =
-      data.message || "Backend is responding. Deriv authorization still needs separate verification.";
-    setMessage("Backend health check completed. Deriv connection has not yet been confirmed.");
+    const data = await api("/health");
+    $("connectionStatus").textContent = "Backend online";
+    $("connectionStatus").style.color = "var(--green)";
+    $("apiState").textContent = "Online";
+    $("accountMessage").textContent = data.message || "Backend is responding. Deriv authorization still needs verification.";
+    return true;
   } catch (error) {
-    setStatus("Backend unavailable");
-    $("derivMessage").textContent =
-      "Cannot verify the backend or Deriv authorization. " + error.message;
-    setMessage("The backend health endpoint is not responding. The live scanner cannot run yet.");
+    $("connectionStatus").textContent = "Backend offline";
+    $("connectionStatus").style.color = "var(--orange)";
+    $("apiState").textContent = "Offline";
+    $("accountMessage").textContent = "Backend unavailable: " + error.message;
+    return false;
   }
 }
 
-async function scanMarket() {
-  scanStopped = false;
-  resetResults();
-
-  const button = $("scanButton");
-  button.disabled = true;
-  setMessage("Requesting a live market analysis…");
-
-  const payload = {
-    category: $("marketGroup").value,
-    symbol: $("market").value,
-    timeframe: Number($("timeframe").value),
-    candle_count: Number($("candleCount").value),
-    risk: {
-      max_stake: Number($("stake").value),
-      max_daily_loss: Number($("dailyLoss").value),
-      max_consecutive_losses: Number($("maxLosses").value),
-      max_open_positions: Number($("maxPositions").value)
-    }
-  };
-
-  try {
-    const response = await fetch(API_BASE + "/api/scan", {
-      method: "POST",
-      headers: {"Content-Type":"application/json","Accept":"application/json"},
-      body: JSON.stringify(payload)
-    });
-
-    if (!response.ok) {
-      throw new Error("Scanner returned HTTP " + response.status);
-    }
-
-    const data = await response.json();
-
-    if (scanStopped) return;
-
-    if (!data || data.ok !== true || !data.analysis) {
-      throw new Error(data && data.error ? data.error : "No verified analysis was returned.");
-    }
-
-    displayAnalysis(data.analysis);
-    setMessage("Analysis received from the backend.");
-  } catch (error) {
-    resetResults();
-    setMessage("Live scan unavailable: " + error.message);
-    $("explanation").textContent =
-      "No genuine analysis was received. WAIT is maintained. Check that worker.js is deployed and that its /api/scan endpoint is implemented.";
-  } finally {
-    button.disabled = false;
-  }
+function resetAnalysis() {
+  const ids = [
+    "analysisMarket","volatility","trend","tradeType","contract","duration",
+    "ticks","ema9","ema21","rsi","macd","atr","support","resistance","confidence"
+  ];
+  ids.forEach(id => $(id).textContent = "—");
+  $("signal").textContent = "WAIT";
+  $("signal").className = "signal orange";
+  $("purchaseConditions").textContent = "Waiting for verified analysis.";
+  $("sellConditions").textContent = "Waiting for verified analysis.";
+  $("explanation").textContent = "No verified analysis received.";
 }
 
 function displayAnalysis(a) {
-  const fields = {
-    resultMarket: a.market,
-    volatility: a.volatility,
-    trend: a.trend,
-    tradeType: a.trade_type,
-    contract: a.contract,
-    duration: a.duration,
-    ticks: a.ticks,
-    ema9: a.ema9,
-    ema21: a.ema21,
-    rsi: a.rsi,
-    macd: a.macd,
-    atr: a.atr,
-    support: a.support,
-    resistance: a.resistance,
-    confidence: a.confidence
+  const mapping = {
+    analysisMarket:"market", volatility:"volatility", trend:"trend",
+    tradeType:"trade_type", contract:"contract", duration:"duration",
+    ticks:"ticks", ema9:"ema9", ema21:"ema21", rsi:"rsi",
+    macd:"macd", atr:"atr", support:"support",
+    resistance:"resistance", confidence:"confidence"
   };
-
-  Object.entries(fields).forEach(([id, value]) => {
-    $(id).textContent = value === undefined || value === null ? "—" : String(value);
+  Object.entries(mapping).forEach(([id,key]) => {
+    $(id).textContent = a[key] == null ? "—" : String(a[key]);
   });
+  const signal = ["BUY","SELL","WAIT"].includes(String(a.signal).toUpperCase())
+    ? String(a.signal).toUpperCase() : "WAIT";
+  $("signal").textContent = signal;
+  $("signal").className = "signal " + (signal === "BUY" ? "green" : signal === "SELL" ? "red" : "orange");
+  $("purchaseConditions").textContent = a.purchase_conditions || "Not supplied.";
+  $("sellConditions").textContent = a.sell_conditions || "Not supplied.";
+  $("explanation").textContent = a.explanation || "No explanation supplied.";
+}
 
-  const signal = String(a.signal || "WAIT").toUpperCase();
-  const allowed = ["BUY","SELL","WAIT"];
-  const safeSignal = allowed.includes(signal) ? signal : "WAIT";
-
-  $("signal").textContent = safeSignal;
-  $("signal").className = "signal " +
-    (safeSignal === "BUY" ? "green" : safeSignal === "SELL" ? "red" : "orange");
-
-  $("purchaseConditions").textContent =
-    a.purchase_conditions || "No purchase conditions supplied.";
-  $("sellConditions").textContent =
-    a.sell_conditions || "No sell conditions supplied.";
-  $("explanation").textContent =
-    a.explanation || "No explanation supplied by the analysis engine.";
+async function scanMarkets() {
+  scannerStopped = false;
+  resetAnalysis();
+  $("scanButton").disabled = true;
+  $("scanMessage").textContent = "Requesting live market analysis...";
+  $("scannerState").textContent = "Scanning";
+  try {
+    const data = await api("/api/scan", {
+      method:"POST",
+      body:JSON.stringify({
+        category:$("category").value,
+        symbol:$("symbol").value,
+        timeframe:Number($("interval").value),
+        candle_count:Number($("candleCount").value)
+      })
+    });
+    if (scannerStopped) return;
+    if (!data.ok || !data.analysis) throw new Error(data.error || "No analysis returned.");
+    displayAnalysis(data.analysis);
+    const rows = Array.isArray(data.rankings) ? data.rankings : [];
+    $("rankings").innerHTML = "";
+    rows.forEach(item => {
+      const tr = document.createElement("tr");
+      [item.market,item.signal,item.trend,item.volatility,item.score].forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value == null ? "—" : String(value);
+        tr.appendChild(td);
+      });
+      $("rankings").appendChild(tr);
+    });
+    if (!rows.length) $("rankings").innerHTML = "<tr><td colspan='5'>No ranking data supplied.</td></tr>";
+    $("bestMarket").textContent = data.analysis.market || "Not available";
+    $("scanMessage").textContent = "Live analysis received.";
+    $("scannerState").textContent = "Analysis received";
+  } catch (error) {
+    resetAnalysis();
+    $("scanMessage").textContent = "Scan unavailable: " + error.message;
+    $("explanation").textContent = "No genuine market data was returned. WAIT remains active.";
+    $("scannerState").textContent = "Unavailable";
+  } finally {
+    $("scanButton").disabled = false;
+  }
 }
 
 function stopScanner() {
-  scanStopped = true;
+  scannerStopped = true;
   $("scanButton").disabled = false;
-  setMessage("Scanner stopped. No new scan will be displayed.");
+  $("scanMessage").textContent = "Scanner stopped.";
+  $("scannerState").textContent = "Stopped";
 }
 
-$("marketGroup").addEventListener("change", function() {
-  const category = this.value;
-  const market = $("market");
-  const options = Array.from(market.options);
+async function loadChart() {
+  $("chartArea").textContent = "Loading live chart...";
+  try {
+    const data = await api("/api/chart", {
+      method:"POST",
+      body:JSON.stringify({
+        symbol:$("chartSymbol").value,
+        timeframe:Number($("chartInterval").value)
+      })
+    });
+    if (!data.ok || !Array.isArray(data.candles)) throw new Error("No candle data received.");
+    $("chartArea").textContent = "Received " + data.candles.length + " candles. Chart rendering will be enabled by the backend integration.";
+    const a = data.indicators || {};
+    $("chartEma9").textContent = a.ema9 ?? "—";
+    $("chartEma21").textContent = a.ema21 ?? "—";
+    $("chartRsi").textContent = a.rsi ?? "—";
+    $("chartMacd").textContent = a.macd ?? "—";
+  } catch (error) {
+    $("chartArea").textContent = "Live chart unavailable: " + error.message;
+  }
+}
 
-  options.forEach(option => {
-    if (option.value === "AUTO") {
-      option.hidden = false;
-      return;
+async function placeTrade() {
+  if (emergencyStopped) {
+    $("tradeMessage").textContent = "Emergency stop is active.";
+    return;
+  }
+  const stake = Number($("tradeStake").value);
+  const ticks = Number($("tradeTicks").value);
+  if (!Number.isFinite(stake) || stake <= 0 || !Number.isInteger(ticks) || ticks < 1) {
+    $("tradeMessage").textContent = "Enter a valid stake and tick duration.";
+    return;
+  }
+  $("tradeMessage").textContent = "Submitting demo trade request...";
+  try {
+    const data = await api("/api/trade", {
+      method:"POST",
+      body:JSON.stringify({
+        symbol:$("tradeSymbol").value,
+        contract_type:$("tradeDirection").value,
+        amount:stake,
+        duration:ticks,
+        duration_unit:"t"
+      })
+    });
+    $("tradeMessage").textContent = data.message || "Trade request processed.";
+    await refreshAccount();
+  } catch (error) {
+    $("tradeMessage").textContent = "Trade not placed: " + error.message;
+  }
+}
+
+async function startBot() {
+  if (emergencyStopped) {
+    $("botMessage").textContent = "Emergency stop is active.";
+    return;
+  }
+  $("botMessage").textContent = "Requesting bot start...";
+  try {
+    const data = await api("/api/bot/start", {
+      method:"POST",
+      body:JSON.stringify({
+        strategy:$("strategy").value,
+        symbol:$("botSymbol").value,
+        stake:Number($("botStake").value),
+        duration:Number($("botDuration").value)
+      })
+    });
+    $("botMessage").textContent = data.message || "Bot start request received.";
+  } catch (error) {
+    $("botMessage").textContent = "Bot unavailable: " + error.message;
+  }
+}
+
+async function stopBot() {
+  try {
+    const data = await api("/api/bot/stop", {method:"POST",body:"{}"});
+    $("botMessage").textContent = data.message || "Bot stop requested.";
+  } catch (error) {
+    $("botMessage").textContent = "Could not verify bot stop: " + error.message;
+  }
+}
+
+async function saveRisk() {
+  const settings = {
+    max_stake:Number($("maxStake").value),
+    max_daily_loss:Number($("maxDailyLoss").value),
+    max_consecutive_losses:Number($("maxConsecutive").value),
+    max_open_positions:Number($("maxOpen").value)
+  };
+  if (Object.values(settings).some(v => !Number.isFinite(v) || v <= 0)) {
+    $("riskMessage").textContent = "All risk settings must be positive numbers.";
+    return;
+  }
+  try {
+    const data = await api("/api/risk", {method:"POST",body:JSON.stringify(settings)});
+    $("riskMessage").textContent = data.message || "Risk settings submitted.";
+  } catch (error) {
+    $("riskMessage").textContent = "Risk settings not saved: " + error.message;
+  }
+}
+
+async function emergencyStop() {
+  emergencyStopped = true;
+  $("riskMessage").textContent = "Emergency stop requested. Verifying with backend...";
+  try {
+    const data = await api("/api/emergency-stop", {method:"POST",body:"{}"});
+    $("riskMessage").textContent = data.message || "Emergency stop accepted by backend.";
+  } catch (error) {
+    $("riskMessage").textContent = "Backend could not confirm emergency stop: " + error.message;
+  }
+}
+
+function connectDeriv() {
+  $("accountMessage").textContent =
+    "Deriv OAuth is not configured in the backend yet. Do not enter your password or API token here.";
+}
+
+async function disconnectDeriv() {
+  try {
+    const data = await api("/api/auth/disconnect", {method:"POST",body:"{}"});
+    $("accountMessage").textContent = data.message || "Disconnect request processed.";
+  } catch (error) {
+    $("accountMessage").textContent = "Disconnect could not be verified: " + error.message;
+  }
+}
+
+async function refreshAccount() {
+  try {
+    const data = await api("/api/account");
+    if (data.balance != null) $("balance").textContent = data.currency ? data.balance + " " + data.currency : data.balance;
+    if (data.open_positions != null) $("openCount").textContent = data.open_positions;
+    if (data.daily_profit != null) $("dailyPL").textContent = data.daily_profit;
+    if (data.connected === true) {
+      $("accountState").textContent = "Connected";
+      $("authState").textContent = "Authorized";
     }
+    if (Array.isArray(data.positions)) {
+      $("positionsTable").innerHTML = "";
+      data.positions.forEach(item => {
+        const tr = document.createElement("tr");
+        [item.contract_id,item.market,item.direction,item.stake,item.profit_loss,item.status].forEach(v => {
+          const td = document.createElement("td"); td.textContent = v ?? "—"; tr.appendChild(td);
+        });
+        $("positionsTable").appendChild(tr);
+      });
+    }
+    if (Array.isArray(data.history)) {
+      $("historyTable").innerHTML = "";
+      data.history.forEach(item => {
+        const tr = document.createElement("tr");
+        [item.time,item.market,item.contract,item.stake,item.result].forEach(v => {
+          const td = document.createElement("td"); td.textContent = v ?? "—"; tr.appendChild(td);
+        });
+        $("historyTable").appendChild(tr);
+      });
+    }
+  } catch (error) {
+    $("activity").textContent = "Account data unavailable: " + error.message;
+  }
+}
 
-    const synthetic = option.value.startsWith("R_") ||
-                      option.value.startsWith("1HZ");
-    const forex = option.value.startsWith("frx") &&
-                  option.value !== "fr
+checkBackend();
+</script>
+</body>
+</html>
