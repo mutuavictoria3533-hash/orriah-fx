@@ -1,0 +1,12 @@
+name = "orriah-fx-api"
+main = "src/index.js"
+compatibility_date = "2026-12-21"
+
+[vars]
+DERIV_CLIENT_ID = "352yUIa9Nb585ZSMN0XIo"
+FRONTEND_URL = "https://orriah-tradind-bot-mutuavictoria3533-2746.vercel.app"
+DERIV_REDIRECT_URI = "https://orriah-fx-api.mutuavictoria3533.workers.dev/oauth/callback"
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
