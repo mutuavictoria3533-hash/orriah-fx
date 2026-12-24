@@ -20,15 +20,13 @@ This is the first working foundation for Orriah FX: a React/Vite frontend and a 
    - `DERIV_CLIENT_ID` = your Deriv App ID
    - `FRONTEND_URL` = `https://orriah-tradind-bot-mutuavictoria3533-2746.vercel.app`
    - `DERIV_REDIRECT_URI` = `https://orriah-fx-api.mutuavictoria3533.workers.dev/oauth/callback`
-4. Set `SESSION_SECRET` as a Worker secret (generate a long random value).
-5. Deploy the contents of `backend/` as a Cloudflare Worker.
-6. In Deriv app settings, whitelist the callback URL exactly.
+4. Deploy the contents of `backend/` as a Cloudflare Worker.
+5. In Deriv app settings, whitelist the callback URL exactly.
 
 Example commands (from backend folder):
 ```bash
 npx wrangler kv namespace create SESSIONS
 # Put the returned namespace id into wrangler.toml
-npx wrangler secret put SESSION_SECRET
 npx wrangler deploy
 ```
 
@@ -55,6 +53,6 @@ npm run dev
 ## Security notes
 - OAuth state and PKCE verifier are stored server-side in KV for the short authorization window.
 - Access tokens are stored server-side in KV; browser receives only an HttpOnly session cookie.
-- Cookie is Secure, HttpOnly, SameSite=Lax.
+- Cookie is Secure, HttpOnly, SameSite=None for cross-site Vercel-to-Worker requests.
 - Configure CORS to the exact frontend origin only.
 - Add rate limiting, monitoring, and account ownership checks before public launch.
