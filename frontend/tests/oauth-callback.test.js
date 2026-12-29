@@ -72,6 +72,7 @@ test("OAuth callback sets a frontend-domain session cookie", async () => {
   );
   const cookies =
     response.headers.getSetCookie();
+  assert.equal(cookies.length, 2);
   assert.ok(
     cookies.some(cookie =>
       cookie.includes("orriah_session=")

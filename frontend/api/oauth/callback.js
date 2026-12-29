@@ -139,15 +139,18 @@ export async function handleOAuthCallback(
 
   return new Response(null, {
     status: 302,
-    headers: {
-      Location: "/?connection=success",
-      "Set-Cookie":
-        [
-          `orriah_session=${handoff.sessionId}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`,
-          `${BINDING_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`,
-        ],
-      "Cache-Control": "no-store",
-    },
+    headers: [
+      ["Location", "/?connection=success"],
+      [
+        "Set-Cookie",
+        `orriah_session=${handoff.sessionId}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`,
+      ],
+      [
+        "Set-Cookie",
+        `${BINDING_COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`,
+      ],
+      ["Cache-Control", "no-store"],
+    ],
   });
 }
 
