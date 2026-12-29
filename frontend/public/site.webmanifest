@@ -1,0 +1,17 @@
+{
+  "name": "Orriah FX",
+  "short_name": "Orriah FX",
+  "description": "Orriah FX Market Analyser",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#100b1d",
+  "theme_color": "#100b1d",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
