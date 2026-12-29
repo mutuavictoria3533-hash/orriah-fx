@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   handleOAuthCallback,
 } from "../api/oauth/callback.js";
+import callbackHandler from "../api/oauth/callback.js";
 
 async function hashBinding(value) {
   const digest = await crypto.subtle.digest(
@@ -150,4 +151,86 @@ test("OAuth callback fails closed without server key", async () => {
     }
   );
   assert.equal(response.status, 500);
+});
+
+test("Vercel callback handler sends the session and binding cookies separately", async () => {
+  const transfer = "c".repeat(64);
+  const sessionId = "d".repeat(64);
+  const bindingRaw = "e".repeat(64);
+  const originalFetch = globalThis.fetch;
+  const originalWorkerUrl =
+    process.env.DERIV_WORKER_URL;
+  const originalHandoffKey =
+    process.env.OAUTH_HANDOFF_KEY;
+  const responseHeaders = {};
+  let responseBody = "";
+
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        sessionId,
+        expiresAt: Date.now() + 3600000,
+      }),
+      { status: 200 }
+    );
+  process.env.DERIV_WORKER_URL =
+    "https://worker.test";
+  process.env.OAUTH_HANDOFF_KEY =
+    "server-secret";
+
+  try {
+    const response = {
+      statusCode: 0,
+      setHeader(name, value) {
+        responseHeaders[name.toLowerCase()] = value;
+      },
+      end(body) {
+        responseBody = body;
+      },
+    };
+
+    await callbackHandler(
+      {
+        headers: {
+          host: "orriah-fx.vercel.app",
+          "x-forwarded-proto": "https",
+          cookie:
+            `orriah_oauth_binding=${bindingRaw}`,
+        },
+        method: "GET",
+        url: `/oauth/callback?transfer=${transfer}`,
+      },
+      response
+    );
+
+    const cookies =
+      responseHeaders["set-cookie"];
+    assert.equal(response.statusCode, 302);
+    assert.equal(
+      responseHeaders.location,
+      "/?connection=success"
+    );
+    assert.ok(Array.isArray(cookies));
+    assert.equal(cookies.length, 2);
+    assert.match(cookies[0], /^orriah_session=/);
+    assert.match(
+      cookies[1],
+      /^orriah_oauth_binding=;/
+    );
+    assert.equal(responseBody, "");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalWorkerUrl === undefined) {
+      delete process.env.DERIV_WORKER_URL;
+    } else {
+      process.env.DERIV_WORKER_URL =
+        originalWorkerUrl;
+    }
+    if (originalHandoffKey === undefined) {
+      delete process.env.OAUTH_HANDOFF_KEY;
+    } else {
+      process.env.OAUTH_HANDOFF_KEY =
+        originalHandoffKey;
+    }
+  }
 });
