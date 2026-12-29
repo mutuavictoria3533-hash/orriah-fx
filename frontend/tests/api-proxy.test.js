@@ -186,6 +186,57 @@ test("concrete Vercel proxy function forwards the rewritten session route", asyn
   }
 });
 
+test("concrete Vercel proxy removes stale encoding metadata", async () => {
+  const originalFetch = globalThis.fetch;
+  const headers = {};
+  let responseBody = "";
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({ accounts: [] }),
+      {
+        headers: {
+          "content-type": "application/json",
+          "content-encoding": "gzip",
+          "content-length": "128",
+        },
+      }
+    );
+
+  try {
+    const response = {
+      statusCode: 0,
+      setHeader(name, value) {
+        headers[name.toLowerCase()] = value;
+      },
+      end(body) {
+        responseBody = body;
+      },
+    };
+
+    await proxyHandler(
+      {
+        headers: {
+          host: "orriah-fx.vercel.app",
+          "x-forwarded-proto": "https",
+        },
+        method: "GET",
+        url: "/api/proxy?path=deriv%2Faccounts",
+        query: { path: "deriv/accounts" },
+      },
+      response
+    );
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(headers["content-encoding"], undefined);
+    assert.equal(headers["content-length"], undefined);
+    assert.deepEqual(JSON.parse(responseBody), {
+      accounts: [],
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("API proxy buffers POST bodies for Worker requests", async () => {
   const response = await handleApiProxy(
     new Request(

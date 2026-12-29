@@ -119,8 +119,13 @@ export default async function handler(request, response) {
   );
 
   response.statusCode = outgoing.status;
-  outgoing.headers.forEach((value, key) =>
-    response.setHeader(key, value)
-  );
+  outgoing.headers.forEach((value, key) => {
+    if (
+      key !== "content-encoding" &&
+      key !== "content-length"
+    ) {
+      response.setHeader(key, value);
+    }
+  });
   response.end(await outgoing.text());
 }
