@@ -2,6 +2,12 @@ name = "orriah-fx-api"
 main = "src/index.js"
 compatibility_date = "2026-12-21"
 
+[observability]
+issues = { enabled = false }
+
+[observability.logs]
+enabled = true
+
 [vars]
 DERIV_CLIENT_ID = "352yUIa9Nb585ZSMN0XIo"
 FRONTEND_URL = "https://orriah-fx.vercel.app"
