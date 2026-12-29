@@ -33,7 +33,7 @@
     },
     {
       "src": "/api/(.*)",
-      "dest": "/api/proxy/$1"
+      "dest": "/api/proxy?path=$1"
     },
     {
       "handle": "filesystem"

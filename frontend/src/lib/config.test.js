@@ -35,6 +35,6 @@ test("Vercel routes OAuth callback and API through same origin", async () => {
     routes.find(
       route => route.src === "/api/(.*)"
     ).dest,
-    "/api/proxy/$1"
+    "/api/proxy?path=$1"
   );
 });

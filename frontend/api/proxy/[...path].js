@@ -7,11 +7,27 @@ export async function handleApiProxy(
   options = {}
 ) {
   const url = new URL(request.url);
-  const path = options.path
-    ? `/api/${options.path.join("/")}`
+  const proxyPath =
+    options.path ??
+    (url.pathname === "/api/proxy"
+      ? url.searchParams.get("path")
+      : null);
+  const pathSegments =
+    Array.isArray(proxyPath)
+      ? proxyPath
+      : typeof proxyPath === "string"
+        ? proxyPath.split("/").filter(Boolean)
+        : null;
+  const path = pathSegments
+    ? `/api/${pathSegments.join("/")}`
     : url.pathname.startsWith("/api/")
       ? url.pathname
       : `/api/${url.pathname.replace(/^\/api\/proxy\/?/, "")}`;
+  const query = new URLSearchParams(url.searchParams);
+  if (proxyPath !== null && proxyPath !== undefined) {
+    query.delete("path");
+  }
+  const queryString = query.toString();
   const baseUrl = (
     options.workerUrl ||
     workerUrl()
@@ -33,7 +49,7 @@ export async function handleApiProxy(
   let response;
   try {
     response = await fetchImpl(
-      `${baseUrl}${path}${url.search}`,
+      `${baseUrl}${path}${queryString ? `?${queryString}` : ""}`,
       {
         method: request.method,
         headers,
