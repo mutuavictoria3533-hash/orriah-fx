@@ -185,3 +185,43 @@ test("concrete Vercel proxy function forwards the rewritten session route", asyn
     globalThis.fetch = originalFetch;
   }
 });
+
+test("API proxy buffers POST bodies for Worker requests", async () => {
+  const response = await handleApiProxy(
+    new Request(
+      "https://orriah-fx.vercel.app/api/proxy?path=logout",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      }
+    ),
+    {
+      path: "logout",
+      workerUrl: "https://worker.test",
+      fetchImpl: async (url, options) => {
+        assert.equal(
+          url,
+          "https://worker.test/api/logout"
+        );
+        assert.equal(options.method, "POST");
+        assert.equal(options.body, "{}");
+        return new Response(
+          JSON.stringify({ connected: false }),
+          {
+            headers: {
+              "content-type": "application/json",
+            },
+          }
+        );
+      },
+    }
+  );
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    connected: false,
+  });
+});

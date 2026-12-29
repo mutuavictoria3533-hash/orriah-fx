@@ -34,6 +34,11 @@ export async function handleApiProxy(
   ).replace(/\/+$/, "");
   const fetchImpl = options.fetchImpl || fetch;
   const headers = new Headers();
+  const body =
+    request.method === "GET" ||
+    request.method === "HEAD"
+      ? undefined
+      : await request.text();
 
   [
     "cookie",
@@ -53,11 +58,7 @@ export async function handleApiProxy(
       {
         method: request.method,
         headers,
-        body:
-          request.method === "GET" ||
-          request.method === "HEAD"
-            ? undefined
-            : request.body,
+        body,
         redirect: "manual",
       }
     );
